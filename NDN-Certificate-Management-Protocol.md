@@ -571,7 +571,7 @@ Encrption and decryption mainly applys to the safe challenge information part in
 interest.
 
 
-## 4. ecurity Consideration
+## 4. Challenge Design Sample
 
 This section will introduce two challenge module examples. These two modules have been
 implemented in NDNCERT.
