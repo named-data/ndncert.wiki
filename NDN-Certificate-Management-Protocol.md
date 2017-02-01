@@ -470,7 +470,7 @@ The packet formats in NDNCERT.
           "Error-Info": "Invalid self-signed certificate in NEW packet"
         }
 
-## 3. ecurity Consideration
+## 3. Security Consideration
 
 ### 3.1 Threat Model
 
@@ -570,12 +570,13 @@ encryprion or without a good self-signed certificate can be ignored.
 Encrption and decryption mainly applys to the safe challenge information part in _POLL
 interest.
 
-## 3. ecurity Consideration
+
+## 4. ecurity Consideration
 
 This section will introduce two challenge module examples. These two modules have been
 implemented in NDNCERT.
 
-### 3.1 Email-based Challenge Example
+### 4.1 Email-based Challenge Example
 
 The core idea in Email-based Challenge Module (ChallengeEmail) is to verify end entity's
 possession of a valid Email Address.
@@ -621,7 +622,7 @@ An concrete example can be like the diagram below:
              | <-------------------------------------------------------------- |
 
 
-### 3.2 PIN Challenge Example
+### 4.2 PIN Challenge Example
 
 The core idea in PIN Challenge Module (ChallengePIN) is to ask end entity and authority to
 communicate directly.  A very secure way is to have two parties meet physically to get PIN
