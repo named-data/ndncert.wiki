@@ -5,11 +5,11 @@ NDN certificate management protocol (NDNCERT) enables automatic certificate mana
 NDN. In Named Data Networking (NDN), every entity should have corresponding identity
 (namespace) and the corresponding certificate for this namespace. Moreover, entities need
 simple mechanisms to manage sub-identities and their certificates. NDNCERT provides flexible
-mechanisms to request certificate from a certificate authority(CA) and, as soon as certificate is obtained, mechanisms
-to issue and manage certificates in the designated namespace. Note that NDNCERT does not impose
-any specific trust model or trust anchors.  While the primary use case of the developed
-protocol is to manage NDN testbed certificates, it can be used with any other set of global and
-local trust anchors.
+mechanisms to request certificate from a certificate authority(CA) and, as soon as certificate
+is obtained, mechanisms to issue and manage certificates in the designated namespace. Note that
+NDNCERT does not impose any specific trust model or trust anchors.  While the primary use case
+of the developed protocol is to manage NDN testbed certificates, it can be used with any other
+set of global and local trust anchors.
 
 This specification provides details and packet formats to request certificates, create
 certificates after one of the validation mechanism, and how the issued certificate is retrieved
@@ -20,6 +20,7 @@ Contents
 * [1. Overview](#overview)
 * [2. Packet Format](#packet)
 * [3. Security Consideration](#security)
+* [4. Challenge Design Sample](#challenge)
 
 ## 1. Overview
 
@@ -47,35 +48,35 @@ There are mainly three processes in certificate application.
 
   * **Challenge selection and validation**
 
-    End entity then selects one challenge and send a _POLL command to notice CA which challenge has
-    been selected by end entity.  CA will query the out-of-band validation results and answer a
-    data which contains the validation status. Once the challenge result is verified by CA, CA
-    will publish the certificate.
+    End entity then selects one challenge and send a _POLL command to notice CA which challenge
+    has been selected by end entity.  CA will query the out-of-band validation results and
+    answer a data which contains the validation status. Once the challenge result is verified
+    by CA, CA will publish the certificate.
 
-Notice that whether the end entity should perform **sub namespace assignment** step or not depends on CA's
-policy, which means end entity should know CA's policy first. To realize it, developers should define it in
-the CA module. Those CAs for a big number of identities may want to use the sub namespace assignment to
-avoid name conflicts.
+Notice that whether the end entity should perform **sub namespace assignment** step or not
+depends on CA's policy, which means end entity should know CA's policy first. To realize it,
+developers should define it in the CA module. Those CAs for a big number of identities may want
+to use the sub namespace assignment to avoid name conflicts.
 
 To verify the user's identity, at least one `out-of-band validation` is required. e.g. send
 email challenge for a user, or input the token for a device.
 
-As a concrete example, a end entity want to apply for a namespace under `/ndn/edu/ucla/`. The end entity
-first select NDN testbed CA module as the target CA module. Once the module is selected, the
-end entity gets CA's policy for certificate application.  The policy requires that user should use
-PROBE before NEW and NDN testbed CA only accepts email challenge.  In the policy, it is also
-required that to perform PROBE, end entity should use its email address as the Probe-Info. End entity
-first send a PROBE interest, which contains its email address `zhiyi@cs.ucla.edu`. Then end entity
-would get the data back. From data content, end entity gets an available namespace
-`/ndn/edu/ucla/cs/zhiyi`.  With the namespace, end entity then generates an asymmetric key pair
-`/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]` and a self-signed certificate
-`/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]/self/[cert-version]`.  After that, end entity sends the
-self-signed certificate to NDN testbed CA through NEW interest and fetch a Data packet back.
-The data contains a list of available challenges.  In this NDN testbed case, there is only
-email challenge in the list.  End entity then send a POLL interest command. In POLL interest,
-end entity puts its email address `zhiyi@cs.ucla.edu` to challenge-info.  CA will send a challenge
-email to this address.  Once end entity click the link in the challenge email, the challenge is
-finished and CA will sign the certificate for end entity.
+As a concrete example, a end entity want to apply for a namespace under `/ndn/edu/ucla/`. The
+end entity first select NDN testbed CA module as the target CA module. Once the module is
+selected, the end entity gets CA's policy for certificate application.  The policy requires
+that user should use PROBE before NEW and NDN testbed CA only accepts email challenge.  In the
+policy, it is also required that to perform PROBE, end entity should use its email address as
+the Probe-Info. End entity first send a PROBE interest, which contains its email address
+`zhiyi@cs.ucla.edu`. Then end entity would get the data back. From data content, end entity
+gets an available namespace `/ndn/edu/ucla/cs/zhiyi`.  With the namespace, end entity then
+generates an asymmetric key pair `/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]` and a self-signed
+certificate `/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]/self/[cert-version]`.  After that, end entity
+sends the self-signed certificate to NDN testbed CA through NEW interest and fetch a Data
+packet back.  The data contains a list of available challenges.  In this NDN testbed case,
+there is only email challenge in the list.  End entity then send a POLL interest command. In
+POLL interest, end entity puts its email address `zhiyi@cs.ucla.edu` to challenge-info.  CA
+will send a challenge email to this address.  Once end entity click the link in the challenge
+email, the challenge is finished and CA will sign the certificate for end entity.
 
 
                     end entity          _PROBE               CA
@@ -215,7 +216,8 @@ The packet formats in NDNCERT.
 
 - Example of PROBE interest
 
-  * If /ndn/edu/ucla/ CA module requires user to use email address for probe, a PROBE interest can be:
+  * If /ndn/edu/ucla/ CA module requires user to use email address for probe, a PROBE interest
+    can be:
 
           /ndn/edu/ucla/_PROBE/zhiyi@cs.ucla.edu
 
@@ -333,8 +335,8 @@ The packet formats in NDNCERT.
   * Request-ID: The unique ID of the request
   * Challenges: A challenge list from which the end entity can select one to go to next step
   * Challenge
-    * Type: The identifier of the challenge
-    * Value: A string field that can be used by challenge
+    * Challenge-Type: The identifier of the challenge
+    * Challenge-Instruction: The instruction to go on verification
 
 - Example of JSON
 
@@ -346,12 +348,12 @@ The packet formats in NDNCERT.
           "Request-ID": "1209381203",
           "Challenges": [
             {
-              "Type": "PIN",
-              "Value": "ask ca administrator for PIN code"
+              "Challenge-Type": "PIN",
+              "Challenge-Instruction": "ask ca administrator for PIN code"
             },
             {
-              "Type": "Email",
-              "Value": "provide email address to CA in Poll request"
+              "Challenge-Type": "Email",
+              "Challenge-Instruction": "provide email address to CA in Poll request"
             }
           ]
         }
@@ -415,7 +417,7 @@ The packet formats in NDNCERT.
   * Status: The application status.
   * Challenge-Type: The identifier of the challenge
   * Challenge-Status: The challenge validation status
-  * Failure-Info: failure information
+  * Challenge-Instruction: The instruction to go on verification
 
 - Example of JSON
 
@@ -425,14 +427,16 @@ The packet formats in NDNCERT.
         {
           "Status": "verifying",
           "Challenge-Type": "Email",
-          "Challenge-Status": "pending"
+          "Challenge-Status": "pending",
+          "Challenge-Instruction": "Please provide your code given in email"
         }
 
         Example #2
         {
           "Status": "success",
           "Challenge-Type": "Email",
-          "Challenge-Status": "valid"
+          "Challenge-Status": "valid",
+          "Challenge-Instruction": ""
         }
 
         Example #3
@@ -440,7 +444,7 @@ The packet formats in NDNCERT.
           "Status": "failure",
           "Challenge-Type": "Email",
           "Challenge-Status": "invalid"
-          "Failure-Info": "email challenge timeout"
+          "Challenge-Instruction": "Email challenge timeout. You can input your email address again to restart verification"
         }
 
 ### 2.4 Error JSON
@@ -451,15 +455,13 @@ The packet formats in NDNCERT.
 
   * Status: The application status. Here it can only be error.
   * Error-Info: The error information.
-  * Request-ID(optional): The unique ID of the request.
 
   The example is as follow
 
         Example #1
         {
           "Status": "error",
-          "Error-Info": "Invalid Poll packet signature",
-          "Request-ID": "1209381203"
+          "Error-Info": "Invalid Poll packet signature"
         }
 
         Example #2
@@ -565,5 +567,99 @@ encryprion or without a good self-signed certificate can be ignored.
 
 ### 3.5 Encryption and Decryption
 
-Encrption and decryption mainly applys to the safe challenge information part in _POLL interest.
+Encrption and decryption mainly applys to the safe challenge information part in _POLL
+interest.
 
+## 3. ecurity Consideration
+
+This section will introduce two challenge module examples. These two modules have been
+implemented in NDNCERT.
+
+### 3.1 Email-based Challenge Example
+
+The core idea in Email-based Challenge Module (ChallengeEmail) is to verify end entity's
+possession of a valid Email Address.
+
+- Before Challenge Setup
+
+  If a CA would like to provide ChallengeEmail as a available challenge.  Once CA receives a
+  NEW interest, CA should call ChallengeEmail to generate the type ID and a very first
+  instruction.  CA should put these two information to the JSON file of the Data packet when
+  reply.
+
+- Challenge Setup
+
+  Once end entity send an Interest packet indicating ChallengeEmail is selected as the
+  verification method, CA then should invoke the handlePoll function of the ChallengeEmail to
+  handle packet.  ChallengeEmail will get the Email address from POLL interest and send a
+  series of random number to the Email address.  Notice that ChallengeEmail will keep the
+  number in CA.
+
+- Challenge Verification
+
+  End entity should check their email address and get the challenge value.  The verification
+  will be done once end entity sends the number to CA in the POLL interest.  On CA side, CA
+  should call handlePoll function again.  The ChallengeEmail will compare the number received
+  with the number stored in CA.
+
+An concrete example can be like the diagram below:
+
+          end entity                                                           CA
+             |                                                                 |
+             |            .../_POLL/111/Email/zhiyi@cs.ucla.edu/...            |
+             | --------------------------------------------------------------> |
+             |                                                     Call ChallengeEmail's function to
+             |                                                           hanle the interest............> Send a Email
+             |             JSON[...,"Please check you email and ..."]          |
+             | <-------------------------------------------------------------- |
+             |                                                                 |
+             |                 .../_POLL/111/Email/1234567/...                 |
+             | --------------------------------------------------------------> |
+             |                                                     Call ChallengeEmail's function to
+             |                                                           hanle the interest............> Check the number
+             |                    JSON[...,"Congratulation"]                   |
+             | <-------------------------------------------------------------- |
+
+
+### 3.2 PIN Challenge Example
+
+The core idea in PIN Challenge Module (ChallengePIN) is to ask end entity and authority to
+communicate directly.  A very secure way is to have two parties meet physically to get PIN
+code.
+
+- Before Challenge Setup
+
+  If a CA would like to provide ChallengePIN as a available challenge.  Once CA receives a NEW
+  interest, CA should call ChallengePIN to generate the type ID and a very first instruction.
+  CA should put these two information to the JSON file of the Data packet when reply.
+
+- Challenge Setup
+
+  Once end entity send an Interest packet indicating ChallengePIN is selected as the
+  verification method, CA then should invoke the handlePoll function of the ChallengeEmail to
+  handle packet.  ChallengePIN will generate a PIN code and only express it to CA.
+
+- Challenge Verification
+
+  End entity should figure out an approach to obtain the PIN.  The verification will be done
+  once end entity sends the PIN to CA in the POLL interest.  On CA side, CA should call
+  handlePoll function again.  The ChallengePIN will compare the PIN received with the PIN
+  stored in CA.
+
+An concrete example can be like the diagram below:
+
+          end entity                                                           CA
+             |                                                                 |
+             |                    .../_POLL/111/PIN//...                       |
+             | --------------------------------------------------------------> |
+             |                                                     Call ChallengeEmail's function to
+             |                                                           hanle the interest............> Generate PIN
+             |             JSON[...,"Please ask officer for PIN ..."]          |
+             | <-------------------------------------------------------------- |
+             |                                                                 |
+             |                   .../_POLL/111/PIN/1234567/...                 |
+             | --------------------------------------------------------------> |
+             |                                                     Call ChallengeEmail's function to
+             |                                                           hanle the interest............> Check the PIN
+             |                    JSON[...,"Congratulation"]                   |
+             | <-------------------------------------------------------------- |
