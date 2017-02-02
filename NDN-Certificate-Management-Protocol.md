@@ -20,7 +20,7 @@ Contents
 * [1. Overview](#overview)
 * [2. Packet Format](#packet)
 * [3. Security Consideration](#security)
-* [4. Challenge Design Sample](#challenge)
+* [4. Challenge Design Guide](#challenge)
 
 ## 1. Overview
 
@@ -35,21 +35,24 @@ There are mainly three processes in certificate application.
 
   * **Sub namespace assignment**
 
-    The end entity first sends an interest called _PROBE to ask for an available namespace from CA.
+    The end entity first sends an interest called PROBE to ask for an available namespace from CA.
     The CA will reply an available namespace to end entity.
 
   * **New certificate application**
 
     With the namespace got from last step, the end entity then generate an asymmetric key pairs
-    with the name and send a _NEW command to CA to apply for a certificate.  The _NEW command
-    contains a self-signed certificate.  When CA receives the _NEW command, the CA will collect
-    all available challenge choices according its own policy and reply the challenge list to
+    with the name and send a NEW interest to CA to apply for a certificate.  The NEW interest
+    contains a self-signed certificate.  When CA receives the NEW command, the CA will collect
+    all available challenge choices according its own policy and reply this challenge list and a reqeust ID to
     end entity.
+
+    Notice that CA will keep end entity's request instance at this time point and generate a unique ID for request.
+    After NEW interest, user only need to put this ID to specific interest component and sign the interest with the certificate corresponding key.
 
   * **Challenge selection and validation**
 
     End entity then selects one challenge and send a _POLL command to notice CA which challenge
-    has been selected by end entity.  CA will query the out-of-band validation results and
+    has been selected by end entity. CA will query the out-of-band validation results and
     answer a data which contains the validation status. Once the challenge result is verified
     by CA, CA will publish the certificate.
 
@@ -92,7 +95,8 @@ email, the challenge is finished and CA will sign the certificate for end entity
                          |               _NEW                |
                          | --------------------------------> |
                          |                                   |
-                         |                      Generate available challenge list
+                         |                           Generate available challenge list
+                         |                      Store request instance and Generate request ID
                          |               Data                |
                          | <-------------------------------- |
                          |                                   |
@@ -113,8 +117,14 @@ email, the challenge is finished and CA will sign the certificate for end entity
                          | <-------------------------------- |<.....If not finished, generate status code
                          |                                   |         If invalid, generate error code
                                           ...
-                         User can keep checking issuing status
+                    End entity send one or more POLL to finish challenge.
+            End entity can also send POLL to check status until the challenge is done
                                           ...
+                         |                                   |
+                         |       Interest to fetch cert      |
+                         | --------------------------------> |
+                         |                Cert               |
+                         | <-------------------------------- |
 
 
 Certificate renew is the same as the certificate application.  Besides using _NEW interest to
@@ -147,8 +157,8 @@ The protocol mainly defines:
   * **New certificate application**
 
   User sends a `_NEW` interest to CA to request a new certificate.  The interest command will
-  carry a self-signed certificate.  CA will answer a data packet which contains a JSON file.  A
-  set of validation challenge choices is included.
+  carry a self-signed certificate. CA will answer a data packet which contains a JSON file. A
+  set of validation challenge choices is included. Also CA will store the request instance and put a Request-ID to the json file.
 
     Example:
 
@@ -571,96 +581,174 @@ Encrption and decryption mainly applys to the safe challenge information part in
 interest.
 
 
-## 4. Challenge Design Sample
+## 4. Challenge Design Guide
 
-This section will introduce two challenge module examples. These two modules have been
-implemented in NDNCERT.
+This section will introduce how Challenge Module should perform the challenge and in which way should Challange Module collaborate with CA.
+Also two concrete challenge module examples will be illustrated; these two modules have been implemented in NDNCERT.
 
-### 4.1 Email-based Challenge Example
+### 4.1 How to perform a challenge
+
+The goal of a challenge is to verify end entity's possession of some resources like an email address or ability to contact directly with CA.
+In the main picture of NDNCERT, after end entity send a NEW interest to CA, CA would provide a list of Challenges in reply.
+User would then select one challenge type from it and notice CA in the following POLL interest.
+Challenge module should take use one or more POLL interest and Data exchange to finish the challenge.
+
+As mentioned in the section 2.3.1, there is a component called `ChallengeInfo` in POLL interest name.
+This `ChallengeInfo` is used for end entity to provide required information to Challenge Module.
+Also there is a JSON field called `challenge-instruction` mentioned in section 2.3.2.
+This `challenge-instruction` is used by Challenge Module to give instruction to end entity.
+
+With interest name component `ChallengeInfo` and json field `challenge-instruction`, Challenge Module can talk directly with end entity.
+End entity have no clue what should be put in `ChallengeInfo`, so it is Challenge Module who should explicitly notice end entity.
+Challenge Module should give the very first instruction in the answering data to NEW interest.
+
+### 4.2 Email-based Challenge Example
 
 The core idea in Email-based Challenge Module (ChallengeEmail) is to verify end entity's
 possession of a valid Email Address.
 
+The main process will be explained with a concrete example: end entity wants to get a namespace certificate from a NDN testbed CA /ndn/edu/ucla.
+
 - Before Challenge Setup
 
   If a CA would like to provide ChallengeEmail as a available challenge.  Once CA receives a
-  NEW interest, CA should call ChallengeEmail to generate the type ID and a very first
-  instruction.  CA should put these two information to the JSON file of the Data packet when
-  reply.
+  NEW interest, CA should add the Email Challenge item to the challenge list.
+  As mentioned in section 2.2.2, there are two JSON field `Challenge-Type` and `Challenge-Instruction` for each challenge item.
+  Challenge Module should provide these two information.
+
+  For example, CA `/ndn/edu/ucla` receives a NEW interest `/ndn/edu/ucla/_NEW/[Self-signed Cert]`. CA then return a JSON file which includes a challenge item like:
+
+       "Challenge-Type": "Email"
+       "Challenge-Instruction": "Please provide your email address."
 
 - Challenge Setup
 
   Once end entity send an Interest packet indicating ChallengeEmail is selected as the
-  verification method, CA then should invoke the handlePoll function of the ChallengeEmail to
-  handle packet.  ChallengeEmail will get the Email address from POLL interest and send a
-  series of random number to the Email address.  Notice that ChallengeEmail will keep the
+  verification method, CA will let ChallengeEmail to handle the `ChallengeInfo` component.
+  ChallengeEmail will get the Email address from POLL interest and send a
+  series of random number to the Email address. Notice that ChallengeEmail will keep the
   number in CA.
+
+  In the example, user sends a interest `/ndn/edu/ucla/_POLL/001/Email/zhiyi@cs.ucla.edu/[signature parts]`.
+  CA would express the email address to ChallengeEmail and ChallengeEmail will send a email to zhiyi@cs.ucla.edu containing a random number, for example, 123.
+  In the replying data, the JSON file contains a part like:
+
+       "Challenge-Instruction": "Please check your email address and provide the code."
 
 - Challenge Verification
 
   End entity should check their email address and get the challenge value.  The verification
   will be done once end entity sends the number to CA in the POLL interest.  On CA side, CA
-  should call handlePoll function again.  The ChallengeEmail will compare the number received
-  with the number stored in CA.
+  will express the challenge value to ChallengeEmail. ChallengeEmail will check the value and finish challenge.
+
+  In our example, user check zhiyi@cs.ucla.edu and get the verification code 123.
+  Then he provide the number to CA in the following interest `/ndn/edu/ucla/_POLL/Email/123/[signature parts]`.
+  CA will express 123 to ChallengeEmail.
+  In the answering JSON file, it contains:
+
+      "Challenge-Instruction": "Challenge is done."
+      "Certificate-Path": "/ndn/edu/ucla/CERT/001"
 
 An concrete example can be like the diagram below:
 
           end entity                                                           CA
              |                                                                 |
-             |            .../_POLL/111/Email/zhiyi@cs.ucla.edu/...            |
+             |                    /ndn/edu/ucla/_NEW/...                       |
              | --------------------------------------------------------------> |
-             |                                                     Call ChallengeEmail's function to
-             |                                                           hanle the interest............> Send a Email
-             |             JSON[...,"Please check you email and ..."]          |
+             |           JSON["001", "Provide your email address",...]         |
              | <-------------------------------------------------------------- |
              |                                                                 |
-             |                 .../_POLL/111/Email/1234567/...                 |
+             |        /ndn/edu/ucla/_POLL/001/Email/zhiyi@cs.ucla.edu/...      |
              | --------------------------------------------------------------> |
-             |                                                     Call ChallengeEmail's function to
-             |                                                           hanle the interest............> Check the number
-             |                    JSON[...,"Congratulation"]                   |
+             |                                                         Call ChallengeEmail to
+             |                                                        handle the email address............> Send a Email
+             |              JSON["Please check you email and ..."]             |
+             | <-------------------------------------------------------------- |
+             |                                                                 |
+             |                 .../_POLL/001/Email/123/...                     |
+             | --------------------------------------------------------------> |
+             |                                                          Call ChallengeEmail to
+             |                                                          handle the code value
+             |        JSON["Congratulation", "/ndn/edu/ucla/CERT/001"]         |
+             | <-------------------------------------------------------------- |
+             |                                                                 |
+             |                    /ndn/edu/ucla/CERT/001                       |
+             | --------------------------------------------------------------> |
+             |                           Certificate                           |
              | <-------------------------------------------------------------- |
 
 
-### 4.2 PIN Challenge Example
+### 4.3 PIN Challenge Example
 
 The core idea in PIN Challenge Module (ChallengePIN) is to ask end entity and authority to
 communicate directly.  A very secure way is to have two parties meet physically to get PIN
 code.
 
+The main process will be explained with a concrete example: user wants assign a certificate for his phone from his laptop.
+
 - Before Challenge Setup
 
-  If a CA would like to provide ChallengePIN as a available challenge.  Once CA receives a NEW
-  interest, CA should call ChallengePIN to generate the type ID and a very first instruction.
-  CA should put these two information to the JSON file of the Data packet when reply.
+  If a CA would like to provide ChallengePIN as a available challenge.  Once CA receives a
+  NEW interest, CA should add the PIN Challenge item to the challenge list.
+  As mentioned in section 2.2.2, there are two JSON field `Challenge-Type` and `Challenge-Instruction` for each challenge item.
+  Challenge Module should provide these two information.
+
+  For example, CA `/zhiyi/laptop` receives a NEW interest `/zhiyi/laptop/_NEW/[Self-signed Cert]`. CA then return a JSON file which includes a challenge item like:
+
+       "Challenge-Type": "PIN"
+       "Challenge-Instruction": "Just leave the input bar empty."
 
 - Challenge Setup
 
   Once end entity send an Interest packet indicating ChallengePIN is selected as the
-  verification method, CA then should invoke the handlePoll function of the ChallengeEmail to
-  handle packet.  ChallengePIN will generate a PIN code and only express it to CA.
+  verification method, CA will let ChallengePIN to handle the `ChallengeInfo` component.
+  ChallengePIN will get the an empty component from POLL interest and generate a random PIN code and express it to CA.
+  Also this PIN code will be stored by CA.
+
+  In the example, user sends a interest `/zhiyi/laptop/_POLL/001/PIN//[signature parts]`.
+  ChallengePIN would generate a PIN code like 123 and express it to CA.
+  In the replying data, the JSON file contains a part like:
+
+       "Challenge-Instruction": "Please figure out PIN code from CA".
 
 - Challenge Verification
 
   End entity should figure out an approach to obtain the PIN.  The verification will be done
-  once end entity sends the PIN to CA in the POLL interest.  On CA side, CA should call
-  handlePoll function again.  The ChallengePIN will compare the PIN received with the PIN
-  stored in CA.
+  once end entity sends the PIN to CA in the POLL interest.  On CA side, CA
+  will express the challenge value to ChallengePIN. ChallengePIN will check the value and finish challenge.
+
+  In our example, user directly input the code to his phone after he gets the code from laptop.
+  Then he provide the number to CA in the following interest `/zhiyi/laptop/_POLL/PIN/123/[signature parts]`.
+  CA will express 123 to ChallengePIN.
+  In the answering JSON file, it contains:
+
+      "Challenge-Instruction": "Challenge is done."
+      "Certificate-Path": "/zhiyi/laptop/CERT/001"
 
 An concrete example can be like the diagram below:
 
           end entity                                                           CA
              |                                                                 |
-             |                    .../_POLL/111/PIN//...                       |
+             |                    /zhiyi/laptop/_NEW/...                       |
              | --------------------------------------------------------------> |
-             |                                                     Call ChallengeEmail's function to
-             |                                                           hanle the interest............> Generate PIN
-             |             JSON[...,"Please ask officer for PIN ..."]          |
+             |           JSON["001", "Leave challenge info empty",...]         |
              | <-------------------------------------------------------------- |
              |                                                                 |
-             |                   .../_POLL/111/PIN/1234567/...                 |
+             |                  /zhiyi/laptop/_POLL/001/PIN//...               |
              | --------------------------------------------------------------> |
-             |                                                     Call ChallengeEmail's function to
-             |                                                           hanle the interest............> Check the PIN
-             |                    JSON[...,"Congratulation"]                   |
+             |                                                         Call ChallengePIN to
+             |                                                          generate PIN code
+             |                JSON["Please figure out the PIN",..]             |
+             | <-------------------------------------------------------------- |
+             |                                                                 |
+             |                  /zhiyi/laptop/_POLL/111/PIN/123/...            |
+             | --------------------------------------------------------------> |
+             |                                                         Call ChallengePIN to
+             |                                                           handle the PIN code
+             |        JSON["Congratulation", "/zhiyi/laptop/CERT/001"]         |
+             | <-------------------------------------------------------------- |
+             |                                                                 |
+             |                    /zhiyi/laptop/CERT/001                       |
+             | --------------------------------------------------------------> |
+             |                           Certificate                           |
              | <-------------------------------------------------------------- |
