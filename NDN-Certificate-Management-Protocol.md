@@ -150,7 +150,7 @@ The protocol mainly defines:
              |                    _PROBE: Probe information                    |
              | --------------------------------------------------------------> |
              |                                                                ...
-             |           JSON[Namespace, ...], upper-namespace-signature       |
+             |           JSON{Namespace, ...}, upper-namespace-signature       |
              | <-------------------------------------------------------------- |
              |                                                                 |
 
@@ -167,7 +167,7 @@ The protocol mainly defines:
             |                      _NEW: Self-signed-cert                     |
             | --------------------------------------------------------------> |
             |                                                                ...
-            |              JSON[Request-ID, A set of challenges, ...],        |
+            |              JSON{Request-ID, A set of challenges, ...},        |
             |                     upper-namespace-signature                   |
             | <-------------------------------------------------------------- |
             |                                                                 |
@@ -186,11 +186,11 @@ The protocol mainly defines:
 
         end entity                                                           CA
             |                                                                 |
-            |   _POLL: Request-ID, Challenge-ID, Protected[Challenge-Info],   |
+            |          _POLL: Request-ID, Challenge-ID, Challenge-Info,       |
             |                          Cert-signature                         |
             | --------------------------------------------------------------> |
             |                                                                ...
-            |              JSON[Request-ID, status, status, ...],             |
+            |           JSON{Request-ID, status, challenge status, ...},      |
             |                   upper-namespace-signature                     |
             | <-------------------------------------------------------------- |
             |                                                                 |
@@ -374,8 +374,9 @@ The packet formats in NDNCERT.
 
 - Interest command parameters:
   * Command Type `_POLL`
-  * Request ID
-  * Challenge ID and related information
+  * Request ID in JSON format
+  * Challenge ID
+  * Challenge related information in JSON format
 
 - MustBeFresh field must be set
 
@@ -392,33 +393,33 @@ The packet formats in NDNCERT.
 
   The interest name format is as below:
 
-        /CA-prefix/_POLL/<request ID>/<ChallengeID>/<ChallengeInfo>/[Signature components]
-                  \     /\                                        /
-                   —  --  ------------------  --------------------
-                    \/                      \/
-               Command Type   Select a challenge and provide related info
+        /CA-prefix/_POLL/{"Request-ID": "1209381203"}}/<ChallengeID>/{"Param1": "<param1>", ...}/[Signature components]
+                  \     /\                           /\                                        /
+                   —  --  -------------  ------------  ------------------  --------------------
+                    \/                 \/                                \/
+               Command Type       Request ID          Select a challenge and provide related info
 
 - Example of PROBE interest
 
   * If /ndn/edu/ucla/ CA module requires user to use email address for challenge, a POLL interest can be:
 
-          /ndn/edu/ucla/_POLL/0103-12/Email/zhiyi@cs.ucla.edu/20170103101000/020100/wzBzEIA25.../MZizapc733D3g...
-                                       |        |
-                                       v        |
-                         Indicates using email challenge
-                                                |
-                                                v
-                         User's email address to receive challange email
+          /ndn/edu/ucla/_POLL/{"Request-ID":"111"}/EMAIL/{"Email-Address":"zhiyi@cs.ucla.edu"}/...
+                                                     |        |
+                                                     v        |
+                             Indicates using email challenge  |
+                                                              |
+                                                              v
+                                         User's email address to receive challange email
 
   * If /ndn/edu/ucla/cs/zhiyi CA module can accept PIN challenge, a POLL interest can be:
 
-          /ndn/edu/ucla/cs/zhiyi/_POLL/0103012/PIN/e6xeTIJah.../20170103101000/020100/wzBzA25.../MZiz7D3g...
-                                                |        |
-                                                v        |
-                                Indicates using PIN code challenge
-                                                         |
-                                                         v
-                                         The hash value of the PIN code
+          /ndn/edu/ucla/cs/zhiyi/_POLL/{"Request-ID":"111"}/PIN/{"PIN-Code":"1234"}/...
+                                                            |        |
+                                                            v        |
+                                  Indicates using PIN code challenge |
+                                                                     |
+                                                                     v
+                                                        The hash value of the PIN code
 
 #### 2.3.2 Data packet answering _POLL
 
@@ -446,7 +447,8 @@ The packet formats in NDNCERT.
           "Status": "success",
           "Challenge-Type": "Email",
           "Challenge-Status": "valid",
-          "Challenge-Instruction": ""
+          "Challenge-Instruction": "",
+          "Certificate": "/ndn/edu/ucla/111"
         }
 
         Example #3
@@ -618,7 +620,7 @@ The main process will be explained with a concrete example: end entity wants to 
 
   For example, CA `/ndn/edu/ucla` receives a NEW interest `/ndn/edu/ucla/_NEW/[Self-signed Cert]`. CA then return a JSON file which includes a challenge item like:
 
-       "Challenge-Type": "Email"
+       "Challenge-Type": "EMAIL"
        "Challenge-Instruction": "Please provide your email address."
 
 - Challenge Setup
@@ -629,7 +631,7 @@ The main process will be explained with a concrete example: end entity wants to 
   series of random number to the Email address. Notice that ChallengeEmail will keep the
   number in CA.
 
-  In the example, user sends a interest `/ndn/edu/ucla/_POLL/001/Email/zhiyi@cs.ucla.edu/[signature parts]`.
+  In the example, user sends a interest `/ndn/edu/ucla/_POLL/{"Reuqest-ID":"111"}/EMAIL/{"Address":"zhiyi@cs.ucla.edu"}/[signature parts]`.
   CA would express the email address to ChallengeEmail and ChallengeEmail will send a email to zhiyi@cs.ucla.edu containing a random number, for example, 123.
   In the replying data, the JSON file contains a part like:
 
@@ -642,7 +644,7 @@ The main process will be explained with a concrete example: end entity wants to 
   will express the challenge value to ChallengeEmail. ChallengeEmail will check the value and finish challenge.
 
   In our example, user check zhiyi@cs.ucla.edu and get the verification code 123.
-  Then he provide the number to CA in the following interest `/ndn/edu/ucla/_POLL/Email/123/[signature parts]`.
+  Then he provide the number to CA in the following interest `/ndn/edu/ucla/_POLL/{"Reuqest-ID":"111"}/EMAIL/{"Verification-Code:123"}/[signature parts]`.
   CA will express 123 to ChallengeEmail.
   In the answering JSON file, it contains:
 
@@ -651,31 +653,31 @@ The main process will be explained with a concrete example: end entity wants to 
 
 An concrete example can be like the diagram below:
 
-          end entity                                                           CA
-             |                                                                 |
-             |                    /ndn/edu/ucla/_NEW/...                       |
-             | --------------------------------------------------------------> |
-             |           JSON["001", "Provide your email address",...]         |
-             | <-------------------------------------------------------------- |
-             |                                                                 |
-             |        /ndn/edu/ucla/_POLL/001/Email/zhiyi@cs.ucla.edu/...      |
-             | --------------------------------------------------------------> |
-             |                                                         Call ChallengeEmail to
-             |                                                        handle the email address............> Send a Email
-             |              JSON["Please check you email and ..."]             |
-             | <-------------------------------------------------------------- |
-             |                                                                 |
-             |                 .../_POLL/001/Email/123/...                     |
-             | --------------------------------------------------------------> |
-             |                                                          Call ChallengeEmail to
-             |                                                          handle the code value
-             |        JSON["Congratulation", "/ndn/edu/ucla/CERT/001"]         |
-             | <-------------------------------------------------------------- |
-             |                                                                 |
-             |                    /ndn/edu/ucla/CERT/001                       |
-             | --------------------------------------------------------------> |
-             |                           Certificate                           |
-             | <-------------------------------------------------------------- |
+          end entity                                                                     CA
+             |                                                                            |
+             |                         /ndn/edu/ucla/_NEW/...                             |
+             | -------------------------------------------------------------------------> |
+             |  JSON{"Request-ID":"001", "Instruction":"Provide your email address",...}  |
+             | <------------------------------------------------------------------------- |
+             |                                                                            |
+             |  .../_POLL/{"Reuqest-ID":"111"}/EMAIL/{"Address":"zhiyi@cs.ucla.edu"}}/... |
+             | -------------------------------------------------------------------------> |
+             |                                                                   Call ChallengeEmail to
+             |                                                              handle the email address....> Send a Email
+             |            JSON{"Instruction":"Please check you email and ..."}            |
+             | <------------------------------------------------------------------------- |
+             |                                                                            |
+             |     .../_POLL/{"Reuqest-ID":"111"}/EMAIL/{"Verification-Code:123"}}/...    |
+             | -------------------------------------------------------------------------> |
+             |                                                                   Call ChallengeEmail to
+             |                                                                    handle the code value
+             |   JSON{"Instruction":"Congratulation", "Cert":"/ndn/edu/ucla/CERT/111"}    |
+             | <------------------------------------------------------------------------- |
+             |                                                                            |
+             |                           /ndn/edu/ucla/CERT/111                           |
+             | -------------------------------------------------------------------------> |
+             |                                Certificate                                 |
+             | <------------------------------------------------------------------------- |
 
 
 ### 4.3 PIN Challenge Example
@@ -705,7 +707,7 @@ The main process will be explained with a concrete example: user wants assign a 
   ChallengePIN will get the an empty component from POLL interest and generate a random PIN code and express it to CA.
   Also this PIN code will be stored by CA.
 
-  In the example, user sends a interest `/zhiyi/laptop/_POLL/001/PIN//[signature parts]`.
+  In the example, user sends a interest `/zhiyi/laptop/_POLL/{"Reuqest-ID":"111"}/PIN//[signature parts]`.
   ChallengePIN would generate a PIN code like 123 and express it to CA.
   In the replying data, the JSON file contains a part like:
 
@@ -718,37 +720,37 @@ The main process will be explained with a concrete example: user wants assign a 
   will express the challenge value to ChallengePIN. ChallengePIN will check the value and finish challenge.
 
   In our example, user directly input the code to his phone after he gets the code from laptop.
-  Then he provide the number to CA in the following interest `/zhiyi/laptop/_POLL/PIN/123/[signature parts]`.
+  Then he provide the number to CA in the following interest `/zhiyi/laptop/_POLL/{"Reuqest-ID":"111"}/PIN/{"PIN-Code":"123"}/[signature parts]`.
   CA will express 123 to ChallengePIN.
   In the answering JSON file, it contains:
 
       "Challenge-Instruction": "Challenge is done."
-      "Certificate-Path": "/zhiyi/laptop/CERT/001"
+      "Certificate-Path": "/zhiyi/laptop/CERT/111"
 
 An concrete example can be like the diagram below:
 
-          end entity                                                           CA
-             |                                                                 |
-             |                    /zhiyi/laptop/_NEW/...                       |
-             | --------------------------------------------------------------> |
-             |           JSON["001", "Leave challenge info empty",...]         |
-             | <-------------------------------------------------------------- |
-             |                                                                 |
-             |                  /zhiyi/laptop/_POLL/001/PIN//...               |
-             | --------------------------------------------------------------> |
-             |                                                         Call ChallengePIN to
-             |                                                          generate PIN code
-             |                JSON["Please figure out the PIN",..]             |
-             | <-------------------------------------------------------------- |
-             |                                                                 |
-             |                  /zhiyi/laptop/_POLL/111/PIN/123/...            |
-             | --------------------------------------------------------------> |
-             |                                                         Call ChallengePIN to
-             |                                                           handle the PIN code
-             |        JSON["Congratulation", "/zhiyi/laptop/CERT/001"]         |
-             | <-------------------------------------------------------------- |
-             |                                                                 |
-             |                    /zhiyi/laptop/CERT/001                       |
-             | --------------------------------------------------------------> |
-             |                           Certificate                           |
-             | <-------------------------------------------------------------- |
+          end entity                                                                     CA
+             |                                                                            |
+             |                              /zhiyi/laptop/_NEW/...                        |
+             | -------------------------------------------------------------------------> |
+             |         JSON{"Reuqest-ID":"111", "Instruction":"Leave empty",...}          |
+             | <------------------------------------------------------------------------- |
+             |                                                                            |
+             |                    /zhiyi/laptop/{"Reuqest-ID":"111"}/PIN//...             |
+             | -------------------------------------------------------------------------> |
+             |                                                                   Call ChallengePIN to
+             |                                                                    generate PIN code
+             |             JSON{"Instruction":"Please figure out the PIN",..}             |
+             | <------------------------------------------------------------------------- |
+             |                                                                            |
+             |     /zhiyi/laptop/_POLL/{"Reuqest-ID":"111"}/PIN/{"PIN-Code":"123"}/...    |
+             | -------------------------------------------------------------------------> |
+             |                                                                  Call ChallengePIN to
+             |                                                                   handle the PIN code
+             |     JSON{"Instruction":"Congratulation", "Cert":"/zhiyi/laptop/CERT/001"}  |
+             | <------------------------------------------------------------------------- |
+             |                                                                            |
+             |                            /zhiyi/laptop/CERT/111                          |
+             | -------------------------------------------------------------------------> |
+             |                                  Certificate                               |
+             | <------------------------------------------------------------------------- |
