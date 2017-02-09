@@ -1,51 +1,15 @@
-### 4.3 PIN Challenge Example
+PIN Challenge assumes the certificate requester and certificate authority can agree on a generated PIN in some out-of-band method.  This document doesn't define any specific method how this agreement can be reached.
 
-The core idea in PIN Challenge Module (ChallengePIN) is to ask end entity and authority to
-communicate directly.  A very secure way is to have two parties meet physically to get PIN
-code.
+Use case for the challenge: management of sub-namespace certificate.  For example, creating a certificate for `/zhiyi/iphone` namespace using `/zhiyi` identity's certificate as a local trust anchor / certificate authority.
 
-The main process will be explained with a concrete example: user wants assign a certificate for his phone from his laptop.
+The operations of PIN Challenge can be summarized as follows:
 
-- Before Challenge Setup
+- Challenge selection
+- Reaching agreement out-of-band on PIN code
+- Challenge confirmation
+- Success of failure
 
-  If a CA would like to provide ChallengePIN as a available challenge.  Once CA receives a
-  NEW interest, CA should add the PIN Challenge item to the challenge list.
-  As mentioned in section 2.2.2, there are two JSON field `Challenge-Type` and `Challenge-Instruction` for each challenge item.
-  Challenge Module should provide these two information.
-
-  For example, CA `/zhiyi/laptop` receives a NEW interest `/zhiyi/laptop/_NEW/[Self-signed Cert]`. CA then return a JSON file which includes a challenge item like:
-
-       "Challenge-Type": "PIN"
-       "Challenge-Instruction": "Just leave the input bar empty."
-
-- Challenge Setup
-
-  Once end entity send an Interest packet indicating ChallengePIN is selected as the
-  verification method, CA will let ChallengePIN to handle the `ChallengeInfo` component.
-  ChallengePIN will get the an empty component from POLL interest and generate a random PIN code and express it to CA.
-  Also this PIN code will be stored by CA.
-
-  In the example, user sends a interest `/zhiyi/laptop/_POLL/{"Reuqest-ID":"111"}/PIN//[signature parts]`.
-  ChallengePIN would generate a PIN code like 123 and express it to CA.
-  In the replying data, the JSON file contains a part like:
-
-       "Challenge-Instruction": "Please figure out PIN code from CA".
-
-- Challenge Verification
-
-  End entity should figure out an approach to obtain the PIN.  The verification will be done
-  once end entity sends the PIN to CA in the POLL interest.  On CA side, CA
-  will express the challenge value to ChallengePIN. ChallengePIN will check the value and finish challenge.
-
-  In our example, user directly input the code to his phone after he gets the code from laptop.
-  Then he provide the number to CA in the following interest `/zhiyi/laptop/_POLL/{"Reuqest-ID":"111"}/PIN/{"PIN-Code":"123"}/[signature parts]`.
-  CA will express 123 to ChallengePIN.
-  In the answering JSON file, it contains:
-
-      "Challenge-Instruction": "Challenge is done."
-      "Certificate-Path": "/zhiyi/laptop/CERT/111"
-
-An concrete example can be like the diagram below:
+An example of the overall process is shown in the following diagram:
 
           Requester                                                                      CA
              |                                                                            |
@@ -97,3 +61,35 @@ An concrete example can be like the diagram below:
              |                                                                            |
              |       Data, Content=Certificate(/zhiyi/subnamespace/KEY/%01/my/%FD01)      |
              | <------------------------------------------------------------------------- |
+
+1. (Pre-knowledge) The requester determines from which CA certificate should be requested
+
+        /zhiyi/CA
+
+2. (Pre-knowledge) The requester determines which type of CA (= how namespace is managed)
+
+3. If CA type requires/provides `_PROBE` capabilities, determine the available/allowed namespace for the sub-identity, e.g., `/zhiyi/iphone` 
+
+4. Generate a key-pair and the certificate request
+
+        /zhiyi/iphone/KEY/%01/cert-request/%00
+
+5. Send `_NEW` command to the CA
+
+        /zhiyi/CA/_NEW/<cert>/<signature>
+
+6. Send `_PROBE` command, selecting `PIN` as a challenge
+
+        /zhiyi/CA/{"request-id":"111"}/USE/PIN/<signature>
+
+7. (Out-of-band) Reach agreement on PIN
+
+8. Send `_PROBE` command, confirming the PIN
+
+        /zhiyi/CA/_POLL/{"request-id":"111"}/PIN/{"code":"123"}/<signature>
+
+9. If response to `_PROBE` is an issued certificate ("status": "success"), download it using the provided link to encapsulated cert (or a key bundle)
+
+If response is ("status": "pending"), periodically send `_POLL` requests
+
+        /zhiyi/CA/_POLL/{"request-id":"111"}/STATUS/<signature>
