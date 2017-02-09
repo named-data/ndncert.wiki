@@ -24,7 +24,7 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              |                 I N I T I A T I N G   C H A L L E N G E                    |
              |                                                                            |
-             |      Interest for /zhiyi/CA/{"request-id":"111"}/SET/PIN/<signature>       |
+             |     Interest for /zhiyi/CA/{"request-id":"111"}/_USE/PIN/<signature>       |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |                                                                   Generate PIN and record
@@ -48,7 +48,7 @@ An example of the overall process is shown in the following diagram:
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |      Data, Content={"request-id":"111", "status": "finished",              |
-             |                     "cert": "/zhiyi/CA/DOWNLOAD/{"request-id":"111"}"      |
+             |                     "cert": "/zhiyi/CA/_DOWNLOAD/{"request-id":"111"}"     |
              |            Signed by CA                                                    |
              | <------------------------------------------------------------------------- |
              |                                                                            |
@@ -56,7 +56,7 @@ An example of the overall process is shown in the following diagram:
              ~                                                                            ~
              |                R E T R I E V I N G   C E R T I F I C A T E                 |
              |                                                                            |
-             |           Interest for /zhiyi/CA/DOWNLOAD/{"request-id":"111"}             |
+             |           Interest for /zhiyi/CA/_DOWNLOAD/{"request-id":"111"}            |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |       Data, Content=Certificate(/zhiyi/subnamespace/KEY/%01/my/%FD01)      |
@@ -80,7 +80,7 @@ An example of the overall process is shown in the following diagram:
 
 6. Send `_PROBE` command, selecting `PIN` as a challenge
 
-        /zhiyi/CA/{"request-id":"111"}/USE/PIN/<signature>
+        /zhiyi/CA/{"request-id":"111"}/_USE/PIN/<signature>
 
 7. (Out-of-band) Reach agreement on PIN
 
@@ -92,4 +92,4 @@ An example of the overall process is shown in the following diagram:
 
 If response is ("status": "pending"), periodically send `_POLL` requests
 
-        /zhiyi/CA/_POLL/{"request-id":"111"}/STATUS/<signature>
+        /zhiyi/CA/_POLL/{"request-id":"111"}/_STATUS/<signature>
