@@ -51,38 +51,55 @@ There are mainly three processes in certificate application.
 
   * **Challenge selection and validation**
 
-    certificate requester then selects one challenge and send a _POLL command to notice CA which challenge
-    has been selected by certificate requester. CA will query the out-of-band validation results and
-    answer a data which contains the validation status. Once the challenge result is verified
-    by CA, CA will publish the certificate.
+    Certificate requester then selects one challenge and send a _USE command to notice CA which challenge
+    has been selected by certificate requester. CA will perform the challenge for requester. Request would send _POLL command to finish the challenge.
+    CA will query the out-of-band validation results and answer a data which contains the validation status.
+    Once the challenge result is verified by CA, CA will sign the certificate.
+
+  * **Cerificate download**
+
+    Once certificate requester knows the certificate has been signed by CA.
+    Requester can fetch the certificate using the name provided in the data from CA.
 
 Notice that whether the certificate requester should perform **sub namespace assignment** step or not
-depends on CA's policy, which means certificate requester should know CA's policy first. To realize it,
-developers should define it in the CA module. Those CAs for a big number of identities may want
-to use the sub namespace assignment to avoid name conflicts.
+depends on CA's policy, which means certificate requester should know CA's policy first.
+Those CAs for a big number of identities may want to use the sub namespace assignment to avoid name conflicts.
+For sub-namespace CA, the process may not be needed.
 
-To verify the user's identity, at least one `out-of-band validation` is required. e.g. send
-email challenge for a user, or input the token for a device.
+To verify the user's identity, at least one `out-of-band validation` is required. e.g. email verification code to the requester, or ask requester to obtain secret code out of bind.
 
-As a concrete example, a certificate requester want to apply for a namespace under `/ndn/edu/ucla/`. The
-certificate requester first select NDN testbed CA module as the target CA module. Once the module is
+As a concrete example, a certificate requester want to apply for a namespace under `/ndn/CA`.
+
+1. The certificate requester first select NDN testbed CA module as the target CA module. Once the module is
 selected, the certificate requester gets CA's policy for certificate application.  The policy requires
 that user should use PROBE before NEW and NDN testbed CA only accepts email challenge.  In the
 policy, it is also required that to perform PROBE, certificate requester should use its email address as
-the Probe-Info. certificate requester first send a PROBE interest, which contains its email address
-`zhiyi@cs.ucla.edu`. Then certificate requester would get the data back. From data content, certificate requester
-gets an available namespace `/ndn/edu/ucla/cs/zhiyi`.  With the namespace, certificate requester then
-generates an asymmetric key pair `/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]` and a self-signed
-certificate `/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]/self/[cert-version]`.  After that, certificate requester
-sends the self-signed certificate to NDN testbed CA through NEW interest and fetch a Data
-packet back.  The data contains a list of available challenges.  In this NDN testbed case,
-there is only email challenge in the list.  certificate requester then send a POLL interest command. In
-POLL interest, certificate requester puts its email address `zhiyi@cs.ucla.edu` to challenge-info.  CA
-will send a challenge email to this address.  Once certificate requester click the link in the challenge
-email, the challenge is finished and CA will sign the certificate for certificate requester.
+the Probe-Info.
+
+2. Certificate requester first send a PROBE interest, which contains its email address
+`zhiyi@cs.ucla.edu`.
+
+3. Then certificate requester would get the data back. After validating the data signature, from data content, certificate requester
+gets an available namespace `/ndn/edu/ucla/cs/zhiyi`.
+
+4. With the namespace, certificate requester then generates an asymmetric key pair `/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]` and a self-signed
+certificate `/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]/self/[cert-version]`.
+
+5. After that, certificate requester sends the self-signed certificate to NDN testbed CA through `NEW` interest and fetch a Data
+packet back. After validating the signature of data, requester gets a list of available challenges. In this NDN testbed case,
+there is only email challenge in the list.
+
+6. Certificate requester then send a `USE` interest command noticine CA that Email challenge is selected.
+In `USE` interest, certificate requester puts its email address `zhiyi@cs.ucla.edu` to challenge-info part.
+CA will send a challenge email to this address. Once certificate requester obtain the verification code from the challenge
+email, requester then sends a `POLL` command to finish the challenge. `POLL` command carries the verification code and signature from requester.
+Once CA validate the code, the challenge is finished and CA will sign the certificate for certificate requester.
+
+7. Cerificate requester can download the certificate by sending a `DOWNLOAD` interest to CA.
 
 
-               certificate requester    _PROBE              CA
+               certificate requester                        CA
+                         |              _PROBE               |
                          | --------------------------------> |
                          |                                   |
                          |                        Get the available namespace
@@ -100,14 +117,19 @@ email, the challenge is finished and CA will sign the certificate for certificat
                          |               Data                |
                          | <-------------------------------- |
                          |                                   |
-         +...... select challenge                            |
-         .               |                                   |
-         .               |                                   |
-         V               |                                   |
-    Perform Challenge    |              _POLL                |
-     or provide info....>| --------------------------------> |
+                 select challenge                            |
+                         |               _USE                |
+                         | --------------------------------> |
                          |                                   |
-                         |                         Query the challenge result .....+
+                         |                          Prepare the challenge for requester
+                         |               Data                |
+                         | <-------------------------------- |
+                         |                                   |
+                  Perform Challenge                          |
+                         |              _POLL                |
+                         | --------------------------------> |
+                         |                                   |
+                         |                         Check the challenge result .....+
                          |                                   |                     .
                          |                                   |                     V
                          |                                   |               Verify result
@@ -117,13 +139,13 @@ email, the challenge is finished and CA will sign the certificate for certificat
                          | <-------------------------------- |<.....If not finished, generate status code
                          |                                   |         If invalid, generate error code
                                           ...
-                    certificate requester send one or more POLL to finish challenge.
-            certificate requester can also send POLL to check status until the challenge is done
+            Certificate requester send one or more POLL to finish challenge.
+         Certificate requester can periodically send POLL to check status until the cert is issued
                                           ...
                          |                                   |
-                         |       Interest to fetch cert      |
+                         |             _DOWNLOAD             |
                          | --------------------------------> |
-                         |                Cert               |
+                         |                Data               |
                          | <-------------------------------- |
 
 
@@ -150,7 +172,7 @@ The protocol mainly defines:
              |                    _PROBE: Probe information                    |
              | --------------------------------------------------------------> |
              |                                                                ...
-             |           JSON{Namespace, ...}, upper-namespace-signature       |
+             |           JSON{namespace, ...}, upper-namespace-signature       |
              | <-------------------------------------------------------------- |
              |                                                                 |
 
@@ -167,33 +189,39 @@ The protocol mainly defines:
             |                      _NEW: Self-signed-cert                     |
             | --------------------------------------------------------------> |
             |                                                                ...
-            |              JSON{Request-ID, A set of challenges, ...},        |
+            |              JSON{request-id, a set of challenges, ...},        |
             |                     upper-namespace-signature                   |
             | <-------------------------------------------------------------- |
             |                                                                 |
 
   * **Challenge selection and validation**
 
-  User sends a `_POLL` **command interest** to CA to inform which challenge have been finished
-  or will be performed or to check the certificate issuing status.  Some challenges may also
-  take use of the Challenge-Info component in the interest.  This component provides a safe
-  message transfer between user and CA.  For example, for email challenge, this field can carry
-  user's email address, and for PIN challenge, this field can carry user's PIN code.  CA will
-  reply user with a data packet which contains a JSON file, in which certificate issuing status
-  and challenge validation status will be included.
+  User sends a `_USE` **command interest** to CA to inform which challenge have been selected
+  and will be performed.
+  User sends a `_POLL` **command interest** to CA to pass required information to CA to finish the challenge.
+  Challenges should take use of the Challenge-Info component in `_USE` and `_POLL`.
+  For example, for email challenge, CA can require user to provide email address in this field.
+  CA will reply user with a data packet which contains a JSON file, in which certificate issuing status and challenge validation status will be included.
+  If the challenge is verified successfully, a certificate download name will be provided too.
 
     Example:
 
-        certificate requester                                                           CA
+        certificate requester                                                 CA
             |                                                                 |
-            |          _POLL: Request-ID, Challenge-ID, Challenge-Info,       |
+            |  _USE: JSON{Request-ID}, Challenge-ID, JSON{Challenge-Info},    |
             |                          Cert-signature                         |
             | --------------------------------------------------------------> |
             |                                                                ...
-            |           JSON{Request-ID, status, challenge status, ...},      |
-            |                   upper-namespace-signature                     |
+            |                   JSON{status}, Signed by CA                    |
             | <-------------------------------------------------------------- |
+           ...                                                                |
             |                                                                 |
+            |  _POLL: JSON{Request-ID}, Challenge-ID, JSON{Challenge-Info},   |
+            |                          Cert-signature                         |
+            | --------------------------------------------------------------> |
+            |                                                                ...
+            |                    JSON{status}, Signed by CA                   |
+            | <-------------------------------------------------------------- |
 
 ## 2. Packet Format
 
@@ -224,7 +252,7 @@ The packet formats in NDNCERT.
                     \/           \/
             Command Type     User provides a name or a email address
 
-- Example of PROBE interest
+- Example of `_PROBE` interest
 
   * If /ndn/edu/ucla/ CA module requires user to use email address for probe, a PROBE interest
     can be:
@@ -270,14 +298,14 @@ The packet formats in NDNCERT.
 
         Example #1
         {
-          "Identifier": "/ndn/edu/ucla/cs/zhiyi",
-          "CA-Info": "/ndn/edu/ucla/cs/www/ca/information.html"
+          "identifier": "/ndn/edu/ucla/cs/zhiyi",
+          "ca-info": "/ndn/edu/ucla/cs/www/ca/information.html"
         }
 
         Example #2
         {
-          "Identifier": "/ndn/edu/ucla/cs/zhiyi/my-macbook”,
-          "CA-Info": ""
+          "identifier": "/ndn/edu/ucla/cs/zhiyi/my-macbook”,
+          "ca-info": ""
         }
 
 ### 2.2 New certificate application packet exchange
@@ -311,7 +339,7 @@ The packet formats in NDNCERT.
                   \/             \/
            Command Type  Certificate component
 
-- Example of PROBE interest
+- Example of `_NEW` interest
 
   * To apply a certificate from /ndn/edu/ucla/ CA, a NEW interest can be:
 
@@ -341,12 +369,12 @@ The packet formats in NDNCERT.
                                  +--------------------------+
 
 - JSON format
-  * Status: The application status.
-  * Request-ID: The unique ID of the request
-  * Challenges: A challenge list from which the certificate requester can select one to go to next step
-  * Challenge
-    * Challenge-Type: The identifier of the challenge
-    * Challenge-Instruction: The instruction to go on verification
+  * status: The application status.
+  * request-id: The unique ID of the request
+  * challenges: A challenge list from which the certificate requester can select one to go to next step
+  * challenge
+    * challenge-type: The identifier of the challenge
+    * challenge-instruction: The instruction to go on verification
 
 - Example of JSON
 
@@ -354,23 +382,72 @@ The packet formats in NDNCERT.
 
         Example #1
         {
-          "Status": "pending",
-          "Request-ID": "1209381203",
-          "Challenges": [
+          "status": "pending",
+          "request-id": "1209381203",
+          "challenges": [
             {
-              "Challenge-Type": "PIN",
-              "Challenge-Instruction": "ask ca administrator for PIN code"
+              "challenge-type": "PIN",
+              "challenge-instruction": "ask ca administrator for PIN code"
             },
             {
-              "Challenge-Type": "Email",
-              "Challenge-Instruction": "provide email address to CA in Poll request"
+              "challenge-type": "Email",
+              "challenge-instruction": "provide email address to CA in Poll request"
             }
           ]
         }
 
 ### 2.3 Challenge selection and validation packet exchange
 
-#### 2.3.1 _POLL interest packet
+#### 2.3.1 _USE interest packet
+
+- Interest command parameters:
+  * Command Type `_USE`
+  * Request ID in JSON format
+  * Challenge ID
+  * Challenge related information in JSON format (optional, depends on challenge's requirements)
+
+- MustBeFresh field must be set
+
+- Interest Signature
+  * Signature must be signed by `user certificate key`
+
+- Verification
+
+  When received, several parts need to be verified to ensure authentication:
+  * Certificate signature must be verified
+  * Signature must match the request ID
+
+- Interest naming convention
+
+  The interest name format is as below:
+
+        /CA-prefix/_USE/{"Request-ID": "1209381203"}}/<ChallengeID>/{"Param1": "<param1>", ...}/[Signature components]
+                  \    /\                           /\                                        /
+                   —  -  -------------  ------------  ------------------  --------------------
+                    \/                 \/                                \/
+               Command Type       Request ID          Select a challenge and provide related info
+
+- Example of `_USE` interest
+
+  * If /ndn/edu/ucla/ CA module requires user to use email address for challenge, a USE interest can be:
+
+          /ndn/edu/ucla/_USE/{"request-id":"111"}/EMAIL/{"email-address":"zhiyi@cs.ucla.edu"}/...
+                                                     |        |
+                                                     v        |
+                             Indicates using email challenge  |
+                                                              |
+                                                              v
+                                         User's email address to receive challange email
+
+  * If /ndn/edu/ucla/cs/zhiyi CA module can accept PIN challenge and PIN challenge require nothing in USE, then a USE interest can be:
+
+          /ndn/edu/ucla/cs/zhiyi/_USE/{"request-id":"111"}/PIN/...
+                                                            |
+                                                            v
+                                  Indicates using PIN code challenge
+
+
+#### 2.3.2 _POLL interest packet
 
 - Interest command parameters:
   * Command Type `_POLL`
@@ -393,42 +470,40 @@ The packet formats in NDNCERT.
 
   The interest name format is as below:
 
-        /CA-prefix/_POLL/{"Request-ID": "1209381203"}}/<ChallengeID>/{"Param1": "<param1>", ...}/[Signature components]
+        /CA-prefix/_POLL/{"request-id": "1209381203"}/<ChallengeID>/{"param1": "<param1>", ...}/[Signature components]
                   \     /\                           /\                                        /
                    —  --  -------------  ------------  ------------------  --------------------
                     \/                 \/                                \/
                Command Type       Request ID          Select a challenge and provide related info
 
-- Example of PROBE interest
+- Example of `_POLL` interest
 
-  * If /ndn/edu/ucla/ CA module requires user to use email address for challenge, a POLL interest can be:
+  * After sending `_USE` to select Email challenge, then a following `_POLL` interest can be:
 
-          /ndn/edu/ucla/_POLL/{"Request-ID":"111"}/EMAIL/{"Email-Address":"zhiyi@cs.ucla.edu"}/...
+          /ndn/edu/ucla/_POLL/{"request-id":"111"}/EMAIL/{"code":"1234"}/...
                                                      |        |
                                                      v        |
                              Indicates using email challenge  |
                                                               |
                                                               v
-                                         User's email address to receive challange email
+                                            Verification code obtained from email
 
-  * If /ndn/edu/ucla/cs/zhiyi CA module can accept PIN challenge, a POLL interest can be:
+  * After sending `_USE` to select Pin challenge, then a following POLL interest can be:
 
-          /ndn/edu/ucla/cs/zhiyi/_POLL/{"Request-ID":"111"}/PIN/{"PIN-Code":"1234"}/...
+          /ndn/edu/ucla/cs/zhiyi/_POLL/{"Request-ID":"111"}/PIN/{"code":"1234"}/...
                                                             |        |
                                                             v        |
                                   Indicates using PIN code challenge |
                                                                      |
                                                                      v
-                                                        The hash value of the PIN code
+                                                        The PIN code obtained out of bind
 
-#### 2.3.2 Data packet answering _POLL
+#### 2.3.3 Data packet answering _USE and _POLL
 
 - JSON format
 
   * Status: The application status.
-  * Challenge-Type: The identifier of the challenge
-  * Challenge-Status: The challenge validation status
-  * Challenge-Instruction: The instruction to go on verification
+  * Certificate: The encapsulated certificate signed by CA. This field is used only when challenge is verified successfully.
 
 - Example of JSON
 
@@ -436,50 +511,71 @@ The packet formats in NDNCERT.
 
         Example #1
         {
-          "Status": "verifying",
-          "Challenge-Type": "Email",
-          "Challenge-Status": "pending",
-          "Challenge-Instruction": "Please provide your code given in email"
+          "Status": "need-email"
         }
 
         Example #2
         {
           "Status": "success",
-          "Challenge-Type": "Email",
-          "Challenge-Status": "valid",
-          "Challenge-Instruction": "",
-          "Certificate": "/ndn/edu/ucla/111"
+          "Certificate": "/ndn/edu/ucla/CA/_DOWNLOAD/{"Request-ID":"111"}"
         }
 
-        Example #3
-        {
-          "Status": "failure",
-          "Challenge-Type": "Email",
-          "Challenge-Status": "invalid"
-          "Challenge-Instruction": "Email challenge timeout. You can input your email address again to restart verification"
-        }
+### 2.4 Cerificate download
 
-### 2.4 Error JSON
+#### 2.4.1 _DOWNLOAD interest packet
+
+- Interest command parameters:
+  * Command Type `_DOWNLOAD`
+  * Request ID in JSON format
+
+- MustBeFresh field must be set
+
+- Interest Signature
+
+  No requirements.
+
+- Verification
+
+  No requirements.
+
+- Interest naming convention
+
+  The interest name format is as below:
+
+        /CA-prefix/_DOWNLOAD/{"request-id": "1209381203"}
+                  \        /\                           /
+                   —--  --   -------------  ------------
+                      \/                 \/
+               Command Type         Request ID
+
+- Example of PROBE interest
+
+  * After knowing certificate has been issued, a `_DOWNLOAD` interest to download the certificate can be:
+
+          /ndn/edu/ucla/_DOWNLOAD/{"request-id":"111"}
+
+
+### 2.5 Error information
 
   When there is error caused by certificate requester, CA will reply a error json within the data.
 
   - JSON format
 
-  * Status: The application status. Here it can only be error.
-  * Error-Info: The error information.
+  * status: The application status. Here it can only be error.
+  * error-info: The error information.
 
   The example is as follow
 
         Example #1
         {
-          "Status": "error",
-          "Error-Info": "Invalid Poll packet signature"
+          "status": "error",
+          "error-info": "invalid poll packet signature"
         }
 
         Example #2
         {
-          "Status": "error",
-          "Error-Info": "Invalid self-signed certificate in NEW packet"
+          "status": "error",
+          "error-info": "invalid self-signed certificate in new packet"
         }
 
 ## 3. Security Consideration
@@ -581,7 +677,6 @@ encryprion or without a good self-signed certificate can be ignored.
 
 Encrption and decryption mainly applys to the safe challenge information part in _POLL
 interest.
-
 
 ## 4. Challenge Design Guide
 
