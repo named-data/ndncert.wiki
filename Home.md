@@ -1,1 +1,6 @@
-Welcome to the ndn-cert-mgmt wiki!
+[[NDN Certificate Management Protocol]]
+
+Challenges:
+- [[Email Challenge]]
+- [[PIN Code Challenge]]
+
