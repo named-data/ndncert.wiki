@@ -374,7 +374,6 @@ The packet formats in NDNCERT.
   * challenges: A challenge list from which the certificate requester can select one to go to next step
   * challenge
     * challenge-type: The identifier of the challenge
-    * challenge-instruction: The instruction to go on verification
 
 - Example of JSON
 
@@ -386,12 +385,10 @@ The packet formats in NDNCERT.
           "request-id": "1209381203",
           "challenges": [
             {
-              "challenge-type": "PIN",
-              "challenge-instruction": "ask ca administrator for PIN code"
+              "challenge-type": "PIN"
             },
             {
-              "challenge-type": "Email",
-              "challenge-instruction": "provide email address to CA in Poll request"
+              "challenge-type": "Email"
             }
           ]
         }
