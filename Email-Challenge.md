@@ -1,72 +1,111 @@
-The core idea in Email-based Challenge Module (ChallengeEmail) is to verify end entity's
-possession of a valid Email Address.
+The core idea in Email-based Challenge Module (ChallengeEmail) is to verify end entity's possession of a valid Email Address.
 
-The main process will be explained with a concrete example: end entity wants to get a namespace certificate from a NDN testbed CA /ndn/edu/ucla.
+Use case for the challenge: management of certificates for big namespace. For example, creating a certificate from a ndn testbed certificate authority `/ndn/CA`.
 
-- Before Challenge Setup
+The operations of PIN Challenge can be summarized as follows:
 
-  If a CA would like to provide ChallengeEmail as a available challenge.  Once CA receives a
-  NEW interest, CA should add the Email Challenge item to the challenge list.
-  As mentioned in section 2.2.2, there are two JSON field `Challenge-Type` and `Challenge-Instruction` for each challenge item.
-  Challenge Module should provide these two information.
+- Challenge selection
+- Noticing certificate authority email address
+- Obtaining verification code from email
+- Challenge confirmation
+- Success or failure
 
-  For example, CA `/ndn/edu/ucla` receives a NEW interest `/ndn/edu/ucla/_NEW/[Self-signed Cert]`. CA then return a JSON file which includes a challenge item like:
+An example of the overall process is shown in the following diagram:
 
-       "Challenge-Type": "EMAIL"
-       "Challenge-Instruction": "Please provide your email address."
-
-- Challenge Setup
-
-  Once end entity send an Interest packet indicating ChallengeEmail is selected as the
-  verification method, CA will let ChallengeEmail to handle the `ChallengeInfo` component.
-  ChallengeEmail will get the Email address from POLL interest and send a
-  series of random number to the Email address. Notice that ChallengeEmail will keep the
-  number in CA.
-
-  In the example, user sends a interest `/ndn/edu/ucla/_POLL/{"Reuqest-ID":"111"}/EMAIL/{"Address":"zhiyi@cs.ucla.edu"}/[signature parts]`.
-  CA would express the email address to ChallengeEmail and ChallengeEmail will send a email to zhiyi@cs.ucla.edu containing a random number, for example, 123.
-  In the replying data, the JSON file contains a part like:
-
-       "Challenge-Instruction": "Please check your email address and provide the code."
-
-- Challenge Verification
-
-  End entity should check their email address and get the challenge value.  The verification
-  will be done once end entity sends the number to CA in the POLL interest.  On CA side, CA
-  will express the challenge value to ChallengeEmail. ChallengeEmail will check the value and finish challenge.
-
-  In our example, user check zhiyi@cs.ucla.edu and get the verification code 123.
-  Then he provide the number to CA in the following interest `/ndn/edu/ucla/_POLL/{"Reuqest-ID":"111"}/EMAIL/{"Verification-Code:123"}/[signature parts]`.
-  CA will express 123 to ChallengeEmail.
-  In the answering JSON file, it contains:
-
-      "Challenge-Instruction": "Challenge is done."
-      "Certificate-Path": "/ndn/edu/ucla/CERT/001"
-
-An concrete example can be like the diagram below:
-
-          end entity                                                                     CA
+         requester                                                                       CA
              |                                                                            |
-             |                         /ndn/edu/ucla/_NEW/...                             |
+             |              Interest for /ndn/CA/_NEW/<cert>/<signature>                  |
              | -------------------------------------------------------------------------> |
-             |  JSON{"Request-ID":"001", "Instruction":"Provide your email address",...}  |
+             |                                                                            |
+             |  Data, Content={"request-id":"111", "status": "need-email"}, Signed by CA  |
              | <------------------------------------------------------------------------- |
              |                                                                            |
-             |  .../_POLL/{"Reuqest-ID":"111"}/EMAIL/{"Address":"zhiyi@cs.ucla.edu"}}/... |
+      Validate CA signature.                                                              |
+      Immediately abort if signature cannot be validated                                  |
+             |                                                                            |
+             |                 I N I T I A T I N G   C H A L L E N G E                    |
+             |                                                                            |
+             |            Interest for /ndn/CA/_USE/{"request-id":"111"}/EMAIL/           |
+             |                 {"email":"zhiyi@cs.ucla.edu"}/<signature>                  |
              | -------------------------------------------------------------------------> |
-             |                                                                   Call ChallengeEmail to
-             |                                                              handle the email address....> Send a Email
-             |            JSON{"Instruction":"Please check you email and ..."}            |
+             |                                                                            |
+             |                                                        Validate signature using corresponding certificate
+             |                                                        Immediately abort if signature cannot be validated
+             |                                                                            |
+             |                                                        Generate verification code and email to requester
+             |                                                                            |
+             |      Data, Content={"request-id":"111", "status": "need-challenge"},       |
+             |            Signed by CA                                                    |
              | <------------------------------------------------------------------------- |
              |                                                                            |
-             |     .../_POLL/{"Reuqest-ID":"111"}/EMAIL/{"Verification-Code:123"}}/...    |
+      Validate CA signature.                                                              |
+      Immediately abort if signature cannot be validated                                  |
+             |                                                                            |
+             ~                                                                            |
+      Discover verification code                                                          |
+      (by checking email)                                                                 |
+             ~                                                                            |
+             |                                                                            |
+             |                  F I N I S H I N G   C H A L L E N G E                     |
+             |                                                                            |
+             |     /ndn/CA/_POLL/{"request-id":"111"}/EMAIL/{"code":"123"}/<signature>    |
              | -------------------------------------------------------------------------> |
-             |                                                                   Call ChallengeEmail to
-             |                                                                    handle the code value
-             |   JSON{"Instruction":"Congratulation", "Cert":"/ndn/edu/ucla/CERT/111"}    |
+             |                                                                            |
+             |                                                        Validate signature using corresponding certificate
+             |                                                        Immediately abort if signature cannot be validated
+             |                                                                            |
+             |      Data, Content={"request-id":"111", "status": "finished",              |
+             |                     "cert": "/ndn/CA/_DOWNLOAD/{"request-id":"111"}"       |
+             |            Signed by CA                                                    |
              | <------------------------------------------------------------------------- |
              |                                                                            |
-             |                           /ndn/edu/ucla/CERT/111                           |
+      Validate CA signature.                                                              |
+      Immediately abort if signature cannot be validated                                  |
+             |                                                                            |
+             ~                                                                            ~
+             ~                                                                            ~
+             |                R E T R I E V I N G   C E R T I F I C A T E                 |
+             |                                                                            |
+             |             Interest for /ndn/CA/_DOWNLOAD/{"request-id":"111"}            |
              | -------------------------------------------------------------------------> |
-             |                                Certificate                                 |
+             |                                                                            |
+             |     Data, Content=Certificate(/ndn/zhiyi/subnamespace/KEY/%01/my/%FD01)    |
              | <------------------------------------------------------------------------- |
+
+1. (Pre-knowledge) The requester build up the trust to CA (installed the CA's certificate).
+
+2. (Pre-knowledge) The requester determines from which CA certificate should be requested.
+
+        /ndn/CA
+
+3. (Pre-knowledge) The requester determines which type of CA (= how namespace is managed).
+
+4. If CA type requires/provides `_PROBE` capabilities, determine the available/allowed namespace for the sub-identity, e.g., `/ndn/zhiyi`.
+
+5. Generate a key-pair and the certificate request.
+
+        /ndn/zhiyi/KEY/%01/cert-request/%00
+
+6. Send `_NEW` command to the CA.
+
+        /ndn/CA/_NEW/<cert>/<signature>
+
+7. Validate the signature of reply data. Get the request ID and available challenge list from data.
+
+8. Send `_USE` command, selecting `EMAIL` as a challenge and providing requester's email.
+
+        /ndn/CA/_USE/{"request-id":"111"}/EMAIL/{"email":"zhiyi@cs.ucla.edu"}/<signature>
+
+9. Validate the signature of reply data.
+
+10. (Out-of-band) Obtain verification code by checking email.
+
+11. Send `_POLL` command, confirming the verification code.
+
+        /zhiyi/CA/_POLL/{"request-id":"111"}/EMAIL/{"code":"123"}/<signature>
+
+12. Validate the signature of reply data. If response to `_POLL` is an issued certificate ("status": "success"), download it using the provided link to encapsulated cert (or a key bundle).
+
+If response is ("status": "pending"), periodically send `_POLL` requests.
+
+        /zhiyi/CA/_POLL/{"request-id":"111"}/_STATUS/<signature>

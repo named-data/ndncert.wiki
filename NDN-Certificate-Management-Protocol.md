@@ -82,7 +82,7 @@ will send a challenge email to this address.  Once certificate requester click t
 email, the challenge is finished and CA will sign the certificate for certificate requester.
 
 
-                    certificate requester          _PROBE               CA
+               certificate requester    _PROBE              CA
                          | --------------------------------> |
                          |                                   |
                          |                        Get the available namespace
