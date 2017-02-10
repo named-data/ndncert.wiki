@@ -13,6 +13,9 @@ An example of the overall process is shown in the following diagram:
 
           Requester                                                                      CA
              |                                                                            |
+             |                  _PROBE + <cert> generation (TBD)                          |
+             |                                                                            |
+             |                                                                            |
              |             Interest for /zhiyi/CA/_NEW/<cert>/<signature>                 |
              | -------------------------------------------------------------------------> |
              |                                                                            |
@@ -48,13 +51,28 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              |                  F I N I S H I N G   C H A L L E N G E                     |
              |                                                                            |
-             |     /zhiyi/CA/_POLL/{"request-id":"111"}/PIN/{"code":"123"}/<signature>    |
+             |  /zhiyi/CA/_VALIDATE/{"request-id":"111"}/PIN/{"code":"123"}/<signature>   |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |                                                        Validate signature using corresponding certificate
              |                                                        Immediately abort if signature cannot be validated
              |                                                                            |
-             |      Data, Content={"request-id":"111", "status": "finished",              |
+             |      Data, Content={"request-id":"111", "status": "pending"}               |
+             |            Signed by CA                                                    |
+             | <------------------------------------------------------------------------- |
+             |                                                                            |
+      Validate CA signature.                                                              |
+      Immediately abort if signature cannot be validated                                  |
+             |                                                                            |
+             ~                                                                            ~
+             ~                                                                            ~
+             |      Interest for /zhiyi/CA/_STATUS/{"request-id":"111"}/<signature>       |
+             | -------------------------------------------------------------------------> |
+             |                                                                            |
+             |                                                        Validate signature using corresponding certificate
+             |                                                        Immediately abort if signature cannot be validated
+             |                                                                            |
+             |      Data, Content={"request-id":"111", "status": "issued",                |
              |                     "cert": "/zhiyi/CA/_DOWNLOAD/{"request-id":"111"}"     |
              |            Signed by CA                                                    |
              | <------------------------------------------------------------------------- |
@@ -102,10 +120,10 @@ An example of the overall process is shown in the following diagram:
 
 11. Send `_POLL` command, confirming the PIN.
 
-        /zhiyi/CA/_POLL/{"request-id":"111"}/PIN/{"code":"123"}/<signature>
+        /zhiyi/CA/_VALIDATE/{"request-id":"111"}/PIN/{"code":"123"}/<signature>
 
-12. Validate the signature of reply data. If response to `_POLL` is an issued certificate ("status": "success"), download it using the provided link to encapsulated cert (or a key bundle).
+12. Validate the signature of reply data. If the response to `_VALIDATE` is an issued certificate ("status": "success"), download it using the provided link to encapsulated cert (or a key bundle).
 
-If response is ("status": "pending"), periodically send `_POLL` requests.
+If response is ("status": "pending"), periodically send `_STATUS` requests.
 
-        /zhiyi/CA/_POLL/{"request-id":"111"}/_STATUS/<signature>
+        /zhiyi/CA/_STATUS/{"request-id":"111"}/<signature>
