@@ -51,8 +51,8 @@ There are mainly three processes in certificate application.
 
   * **Challenge selection and validation**
 
-    Certificate requester then selects one challenge and send a _USE command to notice CA which challenge
-    has been selected by certificate requester. CA will perform the challenge for requester. Request would send _POLL command to finish the challenge.
+    Certificate requester then selects one challenge and send a _SELECT command to notice CA which challenge
+    has been selected by certificate requester. CA will perform the challenge for requester. Request would send `_VALIDATE` command to finish the challenge.
     CA will query the out-of-band validation results and answer a data which contains the validation status.
     Once the challenge result is verified by CA, CA will sign the certificate.
 
@@ -89,13 +89,14 @@ certificate `/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]/self/[cert-version]`.
 packet back. After validating the signature of data, requester gets a list of available challenges. In this NDN testbed case,
 there is only email challenge in the list.
 
-6. Certificate requester then send a `USE` interest command noticine CA that Email challenge is selected.
-In `USE` interest, certificate requester puts its email address `zhiyi@cs.ucla.edu` to challenge-info part.
-CA will send a challenge email to this address. Once certificate requester obtain the verification code from the challenge
-email, requester then sends a `POLL` command to finish the challenge. `POLL` command carries the verification code and signature from requester.
-Once CA validate the code, the challenge is finished and CA will sign the certificate for certificate requester.
+6. Certificate requester then send a `SELECT` interest command noticine CA that Email challenge is selected.
+In `SELECT` interest, certificate requester puts its email address `zhiyi@cs.ucla.edu` to challenge-info part.
+CA will send a challenge email to this address. Once certificate requester obtains the verification code from the challenge
+email, requester then sends a `_VALIDATE` command to finish the challenge. `_VALIDATE` command carries the verification code and signature from requester.
 
-7. Cerificate requester can download the certificate by sending a `DOWNLOAD` interest to CA.
+7. If the status in response for the last `_VALIDATE` interest is "pending", certificate requester can periodically send `_STATUS` interest to check issuing status.
+
+8. Once the status shows "issued", cerificate requester can download the certificate by sending a `DOWNLOAD` interest to CA.
 
 
                certificate requester                        CA
@@ -118,7 +119,7 @@ Once CA validate the code, the challenge is finished and CA will sign the certif
                          | <-------------------------------- |
                          |                                   |
                  select challenge                            |
-                         |               _USE                |
+                         |             _SELECT               |
                          | --------------------------------> |
                          |                                   |
                          |                          Prepare the challenge for requester
@@ -126,7 +127,7 @@ Once CA validate the code, the challenge is finished and CA will sign the certif
                          | <-------------------------------- |
                          |                                   |
                   Perform Challenge                          |
-                         |              _POLL                |
+                         |            _VALIDATE              |
                          | --------------------------------> |
                          |                                   |
                          |                         Check the challenge result .....+
@@ -139,8 +140,8 @@ Once CA validate the code, the challenge is finished and CA will sign the certif
                          | <-------------------------------- |<.....If not finished, generate status code
                          |                                   |         If invalid, generate error code
                                           ...
-            Certificate requester send one or more POLL to finish challenge.
-         Certificate requester can periodically send POLL to check status until the cert is issued
+            Certificate requester send one or more _VALIDATE to finish challenge.
+         Certificate requester can periodically send _STATUS to check status until the cert is issued
                                           ...
                          |                                   |
                          |             _DOWNLOAD             |
@@ -196,10 +197,11 @@ The protocol mainly defines:
 
   * **Challenge selection and validation**
 
-  User sends a `_USE` **command interest** to CA to inform which challenge have been selected
+  User sends a `_SELECT` **command interest** to CA to inform which challenge have been selected
   and will be performed.
-  User sends a `_POLL` **command interest** to CA to pass required information to CA to finish the challenge.
-  Challenges should take use of the Challenge-Info component in `_USE` and `_POLL`.
+  User sends a `_VALIDATE` **command interest** to CA to pass required information to CA to finish the challenge.
+  Challenges should take use of the Challenge-Info component in `_SELECT` and `_VALIDATE`.
+  User sends a ``
   For example, for email challenge, CA can require user to provide email address in this field.
   CA will reply user with a data packet which contains a JSON file, in which certificate issuing status and challenge validation status will be included.
   If the challenge is verified successfully, a certificate download name will be provided too.
@@ -208,7 +210,7 @@ The protocol mainly defines:
 
         certificate requester                                                 CA
             |                                                                 |
-            |  _USE: JSON{Request-ID}, Challenge-ID, JSON{Challenge-Info},    |
+            |  _SELECT: JSON{Request-ID}, Challenge-ID, JSON{Challenge-Info}, |
             |                          Cert-signature                         |
             | --------------------------------------------------------------> |
             |                                                                ...
@@ -216,11 +218,18 @@ The protocol mainly defines:
             | <-------------------------------------------------------------- |
            ...                                                                |
             |                                                                 |
-            |  _POLL: JSON{Request-ID}, Challenge-ID, JSON{Challenge-Info},   |
+            | _VALIDATE: JSON{Request-ID}, Challenge-ID, JSON{Challenge-Info},|
             |                          Cert-signature                         |
             | --------------------------------------------------------------> |
             |                                                                ...
             |                    JSON{status}, Signed by CA                   |
+            | <-------------------------------------------------------------- |
+           ...                                                                |
+            |                                                                 |
+            |            _STATUS: JSON{Request-ID}, Cert-signature            |
+            | --------------------------------------------------------------> |
+            |                                                                ...
+            |                   JSON{status}, Signed by CA                    |
             | <-------------------------------------------------------------- |
 
 ## 2. Packet Format
@@ -395,10 +404,10 @@ The packet formats in NDNCERT.
 
 ### 2.3 Challenge selection and validation packet exchange
 
-#### 2.3.1 _USE interest packet
+#### 2.3.1 _SELECT interest packet
 
 - Interest command parameters:
-  * Command Type `_USE`
+  * Command Type `_SELECT`
   * Request ID in JSON format
   * Challenge ID
   * Challenge related information in JSON format (optional, depends on challenge's requirements)
@@ -418,17 +427,17 @@ The packet formats in NDNCERT.
 
   The interest name format is as below:
 
-        /CA-prefix/_USE/{"Request-ID": "1209381203"}}/<ChallengeID>/{"Param1": "<param1>", ...}/[Signature components]
+        /CA-prefix/_SELECT/{"Request-ID": "1209381203"}}/<ChallengeID>/{"Param1": "<param1>", ...}/[Signature components]
                   \    /\                           /\                                        /
                    —  -  -------------  ------------  ------------------  --------------------
                     \/                 \/                                \/
                Command Type       Request ID          Select a challenge and provide related info
 
-- Example of `_USE` interest
+- Example of `_SELECT` interest
 
-  * If /ndn/edu/ucla/ CA module requires user to use email address for challenge, a USE interest can be:
+  * If /ndn/edu/ucla/ CA module requires user to use email address for challenge, a SELECT interest can be:
 
-          /ndn/edu/ucla/_USE/{"request-id":"111"}/EMAIL/{"email-address":"zhiyi@cs.ucla.edu"}/...
+          /ndn/edu/ucla/_SELECT/{"request-id":"111"}/EMAIL/{"email-address":"zhiyi@cs.ucla.edu"}/...
                                                      |        |
                                                      v        |
                              Indicates using email challenge  |
@@ -436,18 +445,18 @@ The packet formats in NDNCERT.
                                                               v
                                          User's email address to receive challange email
 
-  * If /ndn/edu/ucla/cs/zhiyi CA module can accept PIN challenge and PIN challenge require nothing in USE, then a USE interest can be:
+  * If /ndn/edu/ucla/cs/zhiyi CA module can accept PIN challenge and PIN challenge require nothing in SELECT, then a SELECT interest can be:
 
-          /ndn/edu/ucla/cs/zhiyi/_USE/{"request-id":"111"}/PIN/...
+          /ndn/edu/ucla/cs/zhiyi/_SELECT/{"request-id":"111"}/PIN/...
                                                             |
                                                             v
                                   Indicates using PIN code challenge
 
 
-#### 2.3.2 _POLL interest packet
+#### 2.3.2 _VALIDATE interest packet
 
 - Interest command parameters:
-  * Command Type `_POLL`
+  * Command Type `_VALIDATE`
   * Request ID in JSON format
   * Challenge ID
   * Challenge related information in JSON format
@@ -467,35 +476,68 @@ The packet formats in NDNCERT.
 
   The interest name format is as below:
 
-        /CA-prefix/_POLL/{"request-id": "1209381203"}/<ChallengeID>/{"param1": "<param1>", ...}/[Signature components]
-                  \     /\                           /\                                        /
-                   —  --  -------------  ------------  ------------------  --------------------
-                    \/                 \/                                \/
-               Command Type       Request ID          Select a challenge and provide related info
+        /CA-prefix/_VALIDATE/{"request-id": "1209381203"}/<ChallengeID>/{"param1": "<param1>", ...}/[Signature components]
+                  \         /\                           /\                                        /
+                   --—  ---   -------------  ------------  ------------------  --------------------
+                      \/                   \/                                \/
+                 Command Type         Request ID          Select a challenge and provide related info
 
-- Example of `_POLL` interest
+- Example of `_VALIDATE` interest
 
-  * After sending `_USE` to select Email challenge, then a following `_POLL` interest can be:
+  * After sending `_SELECT` to select Email challenge, then a following `_VALIDATE` interest can be:
 
-          /ndn/edu/ucla/_POLL/{"request-id":"111"}/EMAIL/{"code":"1234"}/...
-                                                     |        |
-                                                     v        |
-                             Indicates using email challenge  |
-                                                              |
-                                                              v
-                                            Verification code obtained from email
+          /ndn/edu/ucla/_VALIDATE/{"request-id":"111"}/EMAIL/{"code":"1234"}/...
+                                                       |        |
+                                                       v        |
+                               Indicates using email challenge  |
+                                                                |
+                                                                v
+                                              Verification code obtained from email
 
-  * After sending `_USE` to select Pin challenge, then a following POLL interest can be:
+  * After sending `_SELECT` to select Pin challenge, then a following `_VALIDATE` interest can be:
 
-          /ndn/edu/ucla/cs/zhiyi/_POLL/{"Request-ID":"111"}/PIN/{"code":"1234"}/...
-                                                            |        |
-                                                            v        |
-                                  Indicates using PIN code challenge |
-                                                                     |
-                                                                     v
+          /ndn/edu/ucla/cs/zhiyi/_VALIDATE/{"Request-ID":"111"}/PIN/{"code":"1234"}/...
+                                                                 |        |
+                                                                 v        |
+                                       Indicates using PIN code challenge |
+                                                                          |
+                                                                          v
                                                         The PIN code obtained out of bind
 
-#### 2.3.3 Data packet answering _USE and _POLL
+#### 2.3.3 _STATUS interest packet
+
+- Interest command parameters:
+  * Command Type `_STATUS`
+  * Request ID in JSON format
+
+- MustBeFresh field must be set
+
+- Interest Signature
+  * Signature must be signed by `user certificate key`
+
+- Verification
+
+  When received, several parts need to be verified to ensure authentication:
+  * Certificate signature must be verified
+  * Signature must match the request ID
+
+- Interest naming convention
+
+  The interest name format is as below:
+
+        /CA-prefix/_STATUS/{"request-id": "1209381203"}/[Signature components]
+                  \         /\                         /
+                   --—  ---   -----------  ------------
+                      \/                 \/
+                 Command Type         Request ID
+
+- Example of `_STATUS` interest
+
+  * After sending `_VALIDATE` to select Email challenge, then a following `_VALIDATE` interest can be:
+
+          /ndn/edu/ucla/_STATUS/{"request-id":"111"}/...
+
+#### 2.3.4 Data packet answering _SELECT and _VALIDATE
 
 - JSON format
 
@@ -652,7 +694,9 @@ encryprion or without a good self-signed certificate can be ignored.
 ### 3.4 Signature and Signature Validation
 
 - Signed Interest
-  * `_POLL` interest command from user must be signed with the certificate key.
+  * `_SELECT` interest command from user must be signed with the certificate key.
+  * `_VALIDATE` interest command from user must be signed with the certificate key.
+  * `_STATUS` interest command from user must be signed with the certificate key.
 
 - Signed Data
   * All the data from CA must be signed with the related upper level certificate.
@@ -663,7 +707,7 @@ encryprion or without a good self-signed certificate can be ignored.
           the data should be signed by certificate of the namespace /ndn/edu/ucla/cs.
         For the command _PROBE to ask for available namespace under /ndn/edu/ucla/remap,
           the data should be signed by certificate of the namespace /ndn/edu/ucla/remap.
-        For the command _POLL to check status of issuing certificate for /ndn/edu/ucla/cs/zhiyi,
+        For the command `_VALIDATE` to check status of issuing certificate for /ndn/edu/ucla/cs/zhiyi,
           the data should be signed by certificate of the namespace /ndn/edu/ucla/cs.
 
 - Signature validation
@@ -672,7 +716,7 @@ encryprion or without a good self-signed certificate can be ignored.
 
 ### 3.5 Encryption and Decryption
 
-Encrption and decryption mainly applys to the safe challenge information part in _POLL
+Encrption and decryption can be added by CA. Encryption may mainly apply to the safe challenge information part in `_VALIDATE`
 interest.
 
 ## 4. Challenge Design Guide
@@ -684,14 +728,13 @@ Also two concrete challenge module examples will be illustrated; these two modul
 
 The goal of a challenge is to verify certificate requester's possession of some resources like an email address or ability to contact directly with CA.
 In the main picture of NDNCERT, after certificate requester send a NEW interest to CA, CA would provide a list of Challenges in reply.
-User would then select one challenge type from it and notice CA in the following POLL interest.
-Challenge module should take use one or more POLL interest and Data exchange to finish the challenge.
+User would then select one challenge type from it and notice CA in the following `_SELECT` interest.
+Challenge module should take use one or more `_VALIDATE` interest and Data exchange to finish the challenge.
 
-As mentioned in the section 2.3.1, there is a component called `ChallengeInfo` in POLL interest name.
+As mentioned in the section 2.3.1, there is a component called `ChallengeInfo` in `_VALIDATE` interest name.
 This `ChallengeInfo` is used for certificate requester to provide required information to Challenge Module.
-Also there is a JSON field called `challenge-instruction` mentioned in section 2.3.2.
-This `challenge-instruction` is used by Challenge Module to give instruction to certificate requester.
+Also there is a JSON field called `status` mentioned in section 2.3.2.
+This `status` is used by Challenge Module to give instruction to certificate requester.
 
-With interest name component `ChallengeInfo` and json field `challenge-instruction`, Challenge Module can talk directly with certificate requester.
+With interest name component `ChallengeInfo` and json field `status`, Challenge Module can talk directly with certificate requester.
 certificate requester have no clue what should be put in `ChallengeInfo`, so it is Challenge Module who should explicitly notice certificate requester.
-Challenge Module should give the very first instruction in the answering data to `_NEW` interest.
