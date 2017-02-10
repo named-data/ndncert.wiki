@@ -81,7 +81,7 @@ An example of the overall process is shown in the following diagram:
              |                                                        Immediately abort if signature cannot be validated
              |                                                                            |
              |      Data, Content={"request-id":"111", "status": "issued",                |
-             |                     "cert": "/ndn/CA/_DOWNLOAD/{"request-id":"111"}"       |
+             |                  "cert": "/ndn/edu/ucla/CA/_DOWNLOAD/{"request-id":"111"}" |
              |            Signed by CA                                                    |
              | <------------------------------------------------------------------------- |
              |                                                                            |
@@ -92,10 +92,10 @@ An example of the overall process is shown in the following diagram:
              ~                                                                            ~
              |                R E T R I E V I N G   C E R T I F I C A T E                 |
              |                                                                            |
-             |             Interest for /ndn/CA/_DOWNLOAD/{"request-id":"111"}            |
+             |       Interest for /ndn/edu/ucla/CA/_DOWNLOAD/{"request-id":"111"}         |
              | -------------------------------------------------------------------------> |
              |                                                                            |
-             |     Data, Content=Certificate(/ndn/zhiyi/subnamespace/KEY/%01/my/%FD01)    |
+             |    Data, Content=Certificate(/ndn/edu/ucla/cs/zhiyi/KEY/%01/NDN/%FD01)     |
              | <------------------------------------------------------------------------- |
 
 1. (Pre-knowledge) The requester build up the trust to CA (installed the CA's certificate).
