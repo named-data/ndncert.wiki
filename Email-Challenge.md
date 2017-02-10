@@ -24,7 +24,7 @@ An example of the overall process is shown in the following diagram:
              |         Interest for /ndn/edu/ucla/CA/_NEW/<cert>/<signature>              |
              | -------------------------------------------------------------------------> |
              |                                                                            |
-             |       Data, Content={"request-id":"111", "status": "need-verify"           |
+             |       Data, Content={"request-id":"111", "status": "need-challenge"        |
              |                      "challenges": ["EMAIL"]}, Signed by CA                |
              | <------------------------------------------------------------------------- |
              |                                                                            |
@@ -42,7 +42,7 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              |                                                        Generate verification code and email to requester
              |                                                                            |
-             |      Data, Content={"request-id":"111", "status": "need-challenge"},       |
+             |      Data, Content={"request-id":"111", "status": "wait-challenge"},       |
              |                    TBD: ? "challenge": "EMAIL" ?                           |
              |            Signed by CA                                                    |
              | <------------------------------------------------------------------------- |
