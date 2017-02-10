@@ -34,7 +34,7 @@ An example of the overall process is shown in the following diagram:
              |                                                                   Generate PIN and record
              |                                                                      it internally
              |                                                                            |
-             |      Data, Content={"request-id":"111", "status": "need-challenge"},       |
+             |      Data, Content={"request-id":"111", "status": "wait-challenge"},       |
              |            Signed by CA                                                    |
              | <------------------------------------------------------------------------- |
              |                                                                            |
