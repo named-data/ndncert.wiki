@@ -25,7 +25,7 @@ An example of the overall process is shown in the following diagram:
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |       Data, Content={"request-id":"111", "status": "need-verify"           |
-             |                      "challenges": ["email"]}, Signed by CA                |
+             |                      "challenges": ["EMAIL"]}, Signed by CA                |
              | <------------------------------------------------------------------------- |
              |                                                                            |
       Validate CA signature.                                                              |
