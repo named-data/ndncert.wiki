@@ -33,7 +33,7 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              |                 I N I T I A T I N G   C H A L L E N G E                    |
              |                                                                            |
-             |        Interest for /ndn/edu/ucla/CA/_USE/{"request-id":"111"}             |
+             |        Interest for /ndn/edu/ucla/CA/_SELECT/{"request-id":"111"}          |
              |                     /EMAIL/{"email":"zhiyi@cs.ucla.edu"}/<signature>       |
              | -------------------------------------------------------------------------> |
              |                                                                            |
@@ -57,7 +57,7 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              |                  F I N I S H I N G   C H A L L E N G E                     |
              |                                                                            |
-             |       Interest for /ndn/edu/ucla/CA/_POLL/{"request-id":"111"}             |
+             |       Interest for /ndn/edu/ucla/CA/_VALIDATE/{"request-id":"111"}         |
              |                    /EMAIL/{"code":"123"}/<signature>                       |
              | -------------------------------------------------------------------------> |
              |                                                                            |
@@ -118,20 +118,20 @@ An example of the overall process is shown in the following diagram:
 
 7. Validate the signature of reply data. Get the request ID and available challenge list from data.
 
-8. Send `_USE` command, selecting `EMAIL` as a challenge and providing requester's email.
+8. Send `_SELECT` command, selecting `EMAIL` as a challenge and providing requester's email.
 
-        /ndn/edu/ucla/CA/_USE/{"request-id":"111"}/EMAIL/{"email":"zhiyi@cs.ucla.edu"}/<signature>
+        /ndn/edu/ucla/CA/_SELECT/{"request-id":"111"}/EMAIL/{"email":"zhiyi@cs.ucla.edu"}/<signature>
 
 9. Validate the signature of reply data.
 
 10. (Out-of-band) Obtain verification code by checking email.
 
-11. Send `_POLL` command, confirming the verification code.
+11. Send `_VALIDATE` command, confirming the verification code.
 
-        /ndn/edu/ucla/CA/_POLL/{"request-id":"111"}/EMAIL/{"code":"123"}/<signature>
+        /ndn/edu/ucla/CA/_VALIDATE/{"request-id":"111"}/EMAIL/{"code":"123"}/<signature>
 
-12. Validate the signature of reply data. If response to `_POLL` is an issued certificate ("status": "success"), download it using the provided link to encapsulated cert (or a key bundle).
+12. Validate the signature of reply data. If response to `_VALIDATE` is an issued certificate ("status": "success"), download it using the provided link to encapsulated cert (or a key bundle).
 
-If response is ("status": "pending"), periodically send `_POLL` requests.
+If response is ("status": "pending"), periodically send `_STATUS` requests.
 
         /ndn/edu/ucla/CA/_STATUS/{"request-id":"111"}/<signature>

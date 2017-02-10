@@ -28,7 +28,7 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              |                 I N I T I A T I N G   C H A L L E N G E                    |
              |                                                                            |
-             |     Interest for /zhiyi/CA/_USE/{"request-id":"111"}/PIN/<signature>       |
+             |     Interest for /zhiyi/CA/_SELECT/{"request-id":"111"}/PIN/<signature>    |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |                                                        Validate signature using corresponding certificate
@@ -110,15 +110,15 @@ An example of the overall process is shown in the following diagram:
 
 7. Validate the signature of reply data. Get the request ID and available challenge list from data.
 
-8. Send `_USE` command, selecting `PIN` as a challenge.
+8. Send `_SELECT` command, selecting `PIN` as a challenge.
 
-        /zhiyi/CA/_USE/{"request-id":"111"}/PIN/<signature>
+        /zhiyi/CA/_SELECT/{"request-id":"111"}/PIN/<signature>
 
 9. Validate the signature of reply data.
 
 10. (Out-of-band) Reach agreement on PIN.
 
-11. Send `_POLL` command, confirming the PIN.
+11. Send `_VALIDATE` command, confirming the PIN.
 
         /zhiyi/CA/_VALIDATE/{"request-id":"111"}/PIN/{"code":"123"}/<signature>
 
