@@ -24,7 +24,7 @@ An example of the overall process is shown in the following diagram:
              |         Interest for /ndn/edu/ucla/CA/_NEW/<cert>/<signature>              |
              | -------------------------------------------------------------------------> |
              |                                                                            |
-             |       Data, Content={"request-id":"111", "status": "need-challenge"        |
+             |       Data, Content={"request-id":"111", "status":"wait-selection",        |
              |                      "challenges": ["EMAIL"]}, Signed by CA                |
              | <------------------------------------------------------------------------- |
              |                                                                            |
@@ -42,9 +42,8 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              |                                                        Generate verification code and email to requester
              |                                                                            |
-             |      Data, Content={"request-id":"111", "status": "wait-challenge"},       |
-             |                    TBD: ? "challenge": "EMAIL" ?                           |
-             |            Signed by CA                                                    |
+             |         Data, Content={"request-id":"111", "status": "wait-code",          |
+             |                        "challenge": "EMAIL"} Signed by CA                  |
              | <------------------------------------------------------------------------- |
              |                                                                            |
       Validate CA signature.                                                              |
@@ -64,8 +63,8 @@ An example of the overall process is shown in the following diagram:
              |                                                        Validate signature using corresponding certificate
              |                                                        Immediately abort if signature cannot be validated
              |                                                                            |
-             |      Data, Content={"request-id":"111", "status": "pending"}               |
-             |            Signed by CA                                                    |
+             |      Data, Content={"request-id":"111", "status": "pending",               |
+             |                     "challenge": "EMAIL"} Signed by CA                     |
              | <------------------------------------------------------------------------- |
              |                                                                            |
       Validate CA signature.                                                              |
@@ -81,8 +80,8 @@ An example of the overall process is shown in the following diagram:
              |                                                        Immediately abort if signature cannot be validated
              |                                                                            |
              |      Data, Content={"request-id":"111", "status": "issued",                |
-             |                  "cert": "/ndn/edu/ucla/CA/_DOWNLOAD/{"request-id":"111"}" |
-             |            Signed by CA                                                    |
+             |              "cert": "/ndn/edu/ucla/CA/_DOWNLOAD/{"request-id":"111"}",    |
+             |              "challenge":"EMAIL"} Signed by CA                             |
              | <------------------------------------------------------------------------- |
              |                                                                            |
       Validate CA signature.                                                              |

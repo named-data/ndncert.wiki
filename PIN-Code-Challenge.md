@@ -19,7 +19,7 @@ An example of the overall process is shown in the following diagram:
              |             Interest for /zhiyi/CA/_NEW/<cert>/<signature>                 |
              | -------------------------------------------------------------------------> |
              |                                                                            |
-             |       Data, Content={"request-id":"111", "status": "need-challenge",       |
+             |       Data, Content={"request-id":"111", "status": "wait-selection",       |
              |                      "challenges": ["PIN"]}, Signed by CA                  |
              | <------------------------------------------------------------------------- |
              |                                                                            |
@@ -37,8 +37,8 @@ An example of the overall process is shown in the following diagram:
              |                                                                   Generate PIN and record
              |                                                                      it internally
              |                                                                            |
-             |      Data, Content={"request-id":"111", "status": "wait-challenge"},       |
-             |            Signed by CA                                                    |
+             |         Data, Content={"request-id":"111", "status": "wait-code"},         |
+             |               Signed by CA                                                 |
              | <------------------------------------------------------------------------- |
              |                                                                            |
       Validate CA signature.                                                              |
