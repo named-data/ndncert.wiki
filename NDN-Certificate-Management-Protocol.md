@@ -40,8 +40,8 @@ There are mainly three processes in certificate application.
 
   * **New certificate application**
 
-    With the namespace got from last step, the certificate requester then generate an asymmetric key pairs
-    with the name and send a NEW interest to CA to apply for a certificate.  The NEW interest
+    With the namespace got from last step, the certificate requester then generate an asymmetric key pairs (user certificate key)
+    with the name and send a NEW interest to CA to apply for a certificate. The NEW interest
     contains a self-signed certificate.  When CA receives the NEW command, the CA will collect
     all available challenge choices according its own policy and reply this challenge list and a reqeust ID to
     certificate requester.
@@ -550,13 +550,13 @@ The packet formats in NDNCERT.
 
         Example #1
         {
-          "Status": "need-email"
+          "status": "need-email"
         }
 
         Example #2
         {
-          "Status": "success",
-          "Certificate": "/ndn/edu/ucla/CA/_DOWNLOAD/{"Request-ID":"111"}"
+          "status": "success",
+          "certificate": "/ndn/edu/ucla/CA/_DOWNLOAD/{"Request-ID":"111"}"
         }
 
 ### 2.4 Cerificate download
@@ -587,7 +587,7 @@ The packet formats in NDNCERT.
                       \/                 \/
                Command Type         Request ID
 
-- Example of PROBE interest
+- Example of `_DOWNLOAD` interest
 
   * After knowing certificate has been issued, a `_DOWNLOAD` interest to download the certificate can be:
 
@@ -694,9 +694,9 @@ encryprion or without a good self-signed certificate can be ignored.
 ### 3.4 Signature and Signature Validation
 
 - Signed Interest
-  * `_SELECT` interest command from user must be signed with the certificate key.
-  * `_VALIDATE` interest command from user must be signed with the certificate key.
-  * `_STATUS` interest command from user must be signed with the certificate key.
+  * `_SELECT` interest command from user must be signed with the `user certificate key`.
+  * `_VALIDATE` interest command from user must be signed with the `user certificate key`.
+  * `_STATUS` interest command from user must be signed with the `user certificate key`.
 
 - Signed Data
   * All the data from CA must be signed with the related upper level certificate.

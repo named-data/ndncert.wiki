@@ -16,7 +16,7 @@ An example of the overall process is shown in the following diagram:
              |                  _PROBE + <cert> generation (TBD)                          |
              |                                                                            |
              |                                                                            |
-             |             Interest for /zhiyi/CA/_NEW/<cert>/<signature>                 |
+             |                     Interest for /zhiyi/CA/_NEW/<cert>                     |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |       Data, Content={"request-id":"111", "status": "wait-selection",       |
@@ -28,7 +28,7 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              |                 I N I T I A T I N G   C H A L L E N G E                    |
              |                                                                            |
-             |     Interest for /zhiyi/CA/_SELECT/{"request-id":"111"}/PIN/<signature>    |
+             |     Interest for /zhiyi/CA/_SELECT/{"request-id":"111"}/PIN/[signature]    |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |                                                        Validate signature using corresponding certificate
@@ -51,7 +51,7 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              |                  F I N I S H I N G   C H A L L E N G E                     |
              |                                                                            |
-             |  /zhiyi/CA/_VALIDATE/{"request-id":"111"}/PIN/{"code":"123"}/<signature>   |
+             |  /zhiyi/CA/_VALIDATE/{"request-id":"111"}/PIN/{"code":"123"}/[signature]   |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |                                                        Validate signature using corresponding certificate
@@ -66,7 +66,7 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              ~                                                                            ~
              ~                                                                            ~
-             |      Interest for /zhiyi/CA/_STATUS/{"request-id":"111"}/<signature>       |
+             |      Interest for /zhiyi/CA/_STATUS/{"request-id":"111"}/[signature]       |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |                                                        Validate signature using corresponding certificate
@@ -106,13 +106,13 @@ An example of the overall process is shown in the following diagram:
 
 6. Send `_NEW` command to the CA.
 
-        /zhiyi/CA/_NEW/<cert>/<signature>
+        /zhiyi/CA/_NEW/<cert>
 
 7. Validate the signature of reply data. Get the request ID and available challenge list from data.
 
 8. Send `_SELECT` command, selecting `PIN` as a challenge.
 
-        /zhiyi/CA/_SELECT/{"request-id":"111"}/PIN/<signature>
+        /zhiyi/CA/_SELECT/{"request-id":"111"}/PIN/[signature]
 
 9. Validate the signature of reply data.
 
@@ -120,10 +120,10 @@ An example of the overall process is shown in the following diagram:
 
 11. Send `_VALIDATE` command, confirming the PIN.
 
-        /zhiyi/CA/_VALIDATE/{"request-id":"111"}/PIN/{"code":"123"}/<signature>
+        /zhiyi/CA/_VALIDATE/{"request-id":"111"}/PIN/{"code":"123"}/[signature]
 
 12. Validate the signature of reply data. If the response to `_VALIDATE` is an issued certificate ("status": "success"), download it using the provided link to encapsulated cert (or a key bundle).
 
 If response is ("status": "pending"), periodically send `_STATUS` requests.
 
-        /zhiyi/CA/_STATUS/{"request-id":"111"}/<signature>
+        /zhiyi/CA/_STATUS/{"request-id":"111"}/[signature]

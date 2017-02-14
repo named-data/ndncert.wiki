@@ -21,7 +21,7 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              |                                                                            |
              |                                                                            |
-             |         Interest for /ndn/edu/ucla/CA/_NEW/<cert>/<signature>              |
+             |                Interest for /ndn/edu/ucla/CA/_NEW/<cert>                   |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |       Data, Content={"request-id":"111", "status":"wait-selection",        |
@@ -34,7 +34,7 @@ An example of the overall process is shown in the following diagram:
              |                 I N I T I A T I N G   C H A L L E N G E                    |
              |                                                                            |
              |        Interest for /ndn/edu/ucla/CA/_SELECT/{"request-id":"111"}          |
-             |                     /EMAIL/{"email":"zhiyi@cs.ucla.edu"}/<signature>       |
+             |                     /EMAIL/{"email":"zhiyi@cs.ucla.edu"}/[signature]       |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |                                                        Validate signature using corresponding certificate
@@ -57,7 +57,7 @@ An example of the overall process is shown in the following diagram:
              |                  F I N I S H I N G   C H A L L E N G E                     |
              |                                                                            |
              |       Interest for /ndn/edu/ucla/CA/_VALIDATE/{"request-id":"111"}         |
-             |                    /EMAIL/{"code":"123"}/<signature>                       |
+             |                    /EMAIL/{"code":"123"}/[signature]                       |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |                                                        Validate signature using corresponding certificate
@@ -73,7 +73,7 @@ An example of the overall process is shown in the following diagram:
              ~                                                                            ~
              ~                                                                            ~
              |                                                                            |
-             |   Interest for /ndn/edu/ucla/CA/_STATUS/{"request-id":"111"}/<signature>   |
+             |   Interest for /ndn/edu/ucla/CA/_STATUS/{"request-id":"111"}/[signature]   |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |                                                        Validate signature using corresponding certificate
@@ -113,13 +113,13 @@ An example of the overall process is shown in the following diagram:
 
 6. Send `_NEW` command to the CA.
 
-        /ndn/edu/ucla/CA/_NEW/<cert>/<signature>
+        /ndn/edu/ucla/CA/_NEW/<cert>
 
 7. Validate the signature of reply data. Get the request ID and available challenge list from data.
 
 8. Send `_SELECT` command, selecting `EMAIL` as a challenge and providing requester's email.
 
-        /ndn/edu/ucla/CA/_SELECT/{"request-id":"111"}/EMAIL/{"email":"zhiyi@cs.ucla.edu"}/<signature>
+        /ndn/edu/ucla/CA/_SELECT/{"request-id":"111"}/EMAIL/{"email":"zhiyi@cs.ucla.edu"}/[signature]
 
 9. Validate the signature of reply data.
 
@@ -127,10 +127,10 @@ An example of the overall process is shown in the following diagram:
 
 11. Send `_VALIDATE` command, confirming the verification code.
 
-        /ndn/edu/ucla/CA/_VALIDATE/{"request-id":"111"}/EMAIL/{"code":"123"}/<signature>
+        /ndn/edu/ucla/CA/_VALIDATE/{"request-id":"111"}/EMAIL/{"code":"123"}/[signature]
 
 12. Validate the signature of reply data. If response to `_VALIDATE` is an issued certificate ("status": "success"), download it using the provided link to encapsulated cert (or a key bundle).
 
 If response is ("status": "pending"), periodically send `_STATUS` requests.
 
-        /ndn/edu/ucla/CA/_STATUS/{"request-id":"111"}/<signature>
+        /ndn/edu/ucla/CA/_STATUS/{"request-id":"111"}/[signature]
