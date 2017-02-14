@@ -16,7 +16,7 @@ An example of the overall process is shown in the following diagram:
              |                  _PROBE + <cert> generation (TBD)                          |
              |                                                                            |
              |                                                                            |
-             |                     Interest for /zhiyi/CA/_NEW/<cert>                     |
+             |           Interest for /zhiyi/CA/_NEW/<cert>/[signature]                   |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |       Data, Content={"request-id":"111", "status": "wait-selection",       |
@@ -106,7 +106,7 @@ An example of the overall process is shown in the following diagram:
 
 6. Send `_NEW` command to the CA.
 
-        /zhiyi/CA/_NEW/<cert>
+        /zhiyi/CA/_NEW/<cert>/[signature]
 
 7. Validate the signature of reply data. Get the request ID and available challenge list from data.
 

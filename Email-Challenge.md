@@ -21,7 +21,7 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              |                                                                            |
              |                                                                            |
-             |                Interest for /ndn/edu/ucla/CA/_NEW/<cert>                   |
+             |           Interest for /ndn/edu/ucla/CA/_NEW/<cert>/[signature]            |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |       Data, Content={"request-id":"111", "status":"wait-selection",        |
@@ -113,7 +113,7 @@ An example of the overall process is shown in the following diagram:
 
 6. Send `_NEW` command to the CA.
 
-        /ndn/edu/ucla/CA/_NEW/<cert>
+        /ndn/edu/ucla/CA/_NEW/<cert>/[signature]
 
 7. Validate the signature of reply data. Get the request ID and available challenge list from data.
 

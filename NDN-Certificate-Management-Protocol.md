@@ -187,7 +187,7 @@ The protocol mainly defines:
 
          certificate requester                                                           CA
             |                                                                 |
-            |                      _NEW: Self-signed-cert                     |
+            |              _NEW: Self-signed-cert, Cert-signature             |
             | --------------------------------------------------------------> |
             |                                                                ...
             |              JSON{request-id, a set of challenges, ...},        |
@@ -329,6 +329,9 @@ The packet formats in NDNCERT.
 
 - MustBeFresh field must be set
 
+- Interest Signature
+  * Signature must be signed by `user certificate key`
+
 - Verification
 
   When received, several parts need to be verified to ensure authentication:
@@ -342,7 +345,7 @@ The packet formats in NDNCERT.
 
   The interest name format for new certificate and certificate renewal is as follow
 
-      /CA-prefix/_NEW/<self-signed-certificate>/
+      /CA-prefix/_NEW/<self-signed-certificate>/[signature]
                 \    /\                        /
                  -  -  ----------  ------------
                   \/             \/
