@@ -540,14 +540,14 @@ The packet formats in NDNCERT.
 
           /ndn/edu/ucla/_STATUS/{"request-id":"111"}/...
 
-#### 2.3.4 Data packet answering _SELECT and _VALIDATE
+#### 2.3.4 Data packet answering _SELECT, _VALIDATE and _STATUS
 
 - JSON format
 
   * Request-ID: The request ID
   * Challenge-Type: The challenge module type
   * Status: The application status
-  * Certificate: The encapsulated certificate signed by CA. This field is used only when challenge is verified successfully.
+  * Certificate: The encapsulated certificate signed by CA. This field is used only when challenge is verified successfully
 
 - Example of JSON
 
