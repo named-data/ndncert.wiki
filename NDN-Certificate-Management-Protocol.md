@@ -544,7 +544,9 @@ The packet formats in NDNCERT.
 
 - JSON format
 
-  * Status: The application status.
+  * Request-ID: The request ID
+  * Challenge-Type: The challenge module type
+  * Status: The application status
   * Certificate: The encapsulated certificate signed by CA. This field is used only when challenge is verified successfully.
 
 - Example of JSON
@@ -553,11 +555,15 @@ The packet formats in NDNCERT.
 
         Example #1
         {
+          "request-id": "111",
+          "challenge-type": "EMAIL",
           "status": "need-email"
         }
 
         Example #2
         {
+          "request-id": "111",
+          "challenge-type": "PIN",
           "status": "success",
           "certificate": "/ndn/edu/ucla/CA/_DOWNLOAD/{"Request-ID":"111"}"
         }
