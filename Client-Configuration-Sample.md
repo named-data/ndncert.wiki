@@ -12,24 +12,25 @@ Client configuration contains a list of CA information; for each CA entry, it co
 A client configuration sample can be:
 
         {
-          "ca-prefix": "/ndn/edu/ucla"
-          "ca-info": "UCLA's ceritificate authority, located in BH4805"
-          "probe": "Please use your email address to apply a namespace first. UCLA email is preferred."
-          "supported-challenge":[
-            {
-              "challenge-type":"EMAIL"
-            }
-          ]
-        }
-        {
-          "ca-prefix": "/ndn/edu/ucla/zhiyi"
-          "ca-info": "Zhiyi's own ceritificate authority"
-          "supported-challenge":[
-            {
-              "challenge-type":"PIN"
-            }
-            {
-              "challenge-type":"EMAIL"
-            }
+          "ca-list":
+          [
+              {
+                  "ca-prefix": "/ndn/edu/ucla/CA",
+                  "ca-info": "UCLA's ceritificate authority, located in BH4805.",
+                  "probe": "Please use your email address to apply a namespace first. UCLA email is preferred.",
+                  "supported-challenges":
+                  [
+                      { "type": "PIN" },
+                      { "type": "EMAIL" }
+                  ]
+              },
+              {
+                  "ca-prefix": "/ndn/edu/ucla/zhiyi/CA",
+                  "ca-info": "Zhiyi's own ceritificate authority",
+                  "supported-challenges":
+                  [
+                      { "type": "PIN" }
+                  ]
+              }
           ]
         }
