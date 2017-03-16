@@ -28,7 +28,7 @@ An example of the overall process is shown in the following diagram:
              |                                                                            |
              |                 I N I T I A T I N G   C H A L L E N G E                    |
              |                                                                            |
-             |     Interest for /zhiyi/CA/_SELECT/{"request-id":"111"}/PIN/[signature]    |
+             |     Interest for /zhiyi/CA/_SELECT/{"request-id":"111"}/PIN//[signature]   |
              | -------------------------------------------------------------------------> |
              |                                                                            |
              |                                                        Validate signature using corresponding certificate
