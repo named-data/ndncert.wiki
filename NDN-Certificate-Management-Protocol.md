@@ -42,7 +42,7 @@ There are mainly three processes in certificate application.
 
     With the namespace got from last step, the certificate requester then generate an asymmetric key pairs (user certificate key)
     with the name and send a NEW interest to CA to apply for a certificate. The NEW interest
-    contains a self-signed certificate.  When CA receives the NEW command, the CA will collect
+    contains a cert request (self-signed cert).  When CA receives the NEW command, the CA will collect
     all available challenge choices according its own policy and reply this challenge list and a reqeust ID to
     certificate requester.
 
@@ -83,7 +83,7 @@ the Probe-Info.
 gets an available namespace `/ndn/edu/ucla/cs/zhiyi`.
 
 4. With the namespace, certificate requester then generates an asymmetric key pair `/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]` and a self-signed
-certificate `/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]/self/[cert-version]`.
+certificate `/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]/self/[cert-version]` as the certificate request.
 
 5. After that, certificate requester sends the self-signed certificate to NDN testbed CA through `NEW` interest and fetch a Data
 packet back. After validating the signature of data, requester gets a list of available challenges. In this NDN testbed case,
@@ -108,7 +108,7 @@ email, requester then sends a `_VALIDATE` command to finish the challenge. `_VAL
                          | <-------------------------------- |
                          |                                   |
                 Generate key pair                            |
-          Generate self-signed certificate                   |
+          Generate certificate request                       |
                          |                                   |
                          |               _NEW                |
                          | --------------------------------> |
@@ -180,14 +180,14 @@ The protocol mainly defines:
   * **New certificate application**
 
   User sends a `_NEW` interest to CA to request a new certificate.  The interest command will
-  carry a self-signed certificate. CA will answer a data packet which contains a JSON file. A
+  carry a certificate request. CA will answer a data packet which contains a JSON file. A
   set of validation challenge choices is included. Also CA will store the request instance and put a Request-ID to the json file.
 
     Example:
 
          certificate requester                                                           CA
             |                                                                 |
-            |              _NEW: Self-signed-cert, Cert-signature             |
+            |            _NEW: certificate-request, Cert-signature            |
             | --------------------------------------------------------------> |
             |                                                                ...
             |              JSON{request-id, a set of challenges, ...},        |
@@ -323,7 +323,7 @@ The packet formats in NDNCERT.
 
 - Interest parameters
   * Command Type `_NEW`
-  * User self-signed Certificate
+  * User certificate request
   * a signature signed by old certificate private key: For certificate renewal when user wants
     to change key pair.
 
@@ -335,7 +335,7 @@ The packet formats in NDNCERT.
 - Verification
 
   When received, several parts need to be verified to ensure authentication:
-  * self-signed certificate signature must be verified
+  * certificate request signature must be verified
   * For certificate renewal and key pair change at same time:
     * Valid signature
     * The signature key matches the certificate name
@@ -345,17 +345,17 @@ The packet formats in NDNCERT.
 
   The interest name format for new certificate and certificate renewal is as follow
 
-      /CA-prefix/_NEW/<self-signed-certificate>/[signature]
-                \    /\                        /
-                 -  -  ----------  ------------
-                  \/             \/
+      /CA-prefix/_NEW/<certificate-request>/[signature]
+                \    /\                    /
+                 -  -  ---------  ---------
+                  \/            \/
            Command Type  Certificate component
 
 - Example of `_NEW` interest
 
   * To apply a certificate from /ndn/edu/ucla/ CA, a NEW interest can be:
 
-          /ndn/edu/ucla/_NEW/Bv0DhQdHCANuZG4...xqt5S2+4= (self-signed certificate)
+          /ndn/edu/ucla/_NEW/Bv0DhQdHCANuZG4...xqt5S2+4=/...
 
 #### 2.2.2 Data packet answering _NEW
 - Verification
@@ -623,7 +623,7 @@ The packet formats in NDNCERT.
         Example #2
         {
           "status": "error",
-          "error-info": "invalid self-signed certificate in new packet"
+          "error-info": "invalid certifcate request in new packet"
         }
 
 ## 3. Security Consideration
@@ -662,7 +662,7 @@ The channel is safe when:
 
   * certificate requester side strictly verifies the signature
   * certificate requester side strictly check the Data name with the interest name
-  * CA side strctly verfies the signature and self-signed certificate
+  * CA side strctly verfies the signature and certificate request
 
 For the out-of-band challenge validation channel, it is CA server's responsibility to design
 and build up a safe environment.
@@ -673,7 +673,7 @@ As a certificate service running over NDN, requests from user will require CA se
 a few potentially expensive operations.  To mitigate the attacks, CA servers can take the
 similar strategy as that in TCP/IP network.  CA servers can take a proper rate limits.  Also CA
 servers can strictly check the interest request component.  An interest request without
-encryprion or without a good self-signed certificate can be ignored.
+encryprion or without a valid certificate request can be ignored.
 
 ### 3.3 MitM consideration: Trust CA before certificate management
 
