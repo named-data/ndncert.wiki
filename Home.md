@@ -1,6 +1,6 @@
 [[NDN Certificate Management Protocol]]
 
-[[NDNCERT Intra-node Design]]
+[[Intra Node Design]]
 
 Challenges:
 - [[Email Challenge]]
