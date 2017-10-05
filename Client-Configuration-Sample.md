@@ -10,27 +10,28 @@ Client configuration contains a list of CA information; for each CA entry, it co
   * supported-challenge: A list of supported challenge types
 
 A client configuration sample can be:
-
-        {
-          "ca-list":
+```
+{
+  "ca-list":
+  [
+      {
+          "ca-prefix": "/ndn/edu/ucla/CA",
+          "ca-info": "UCLA's ceritificate authority, located in BH4805.",
+          "probe": "Please use your email address to apply a namespace first. UCLA email is preferred.",
+          "supported-challenges":
           [
-              {
-                  "ca-prefix": "/ndn/edu/ucla/CA",
-                  "ca-info": "UCLA's ceritificate authority, located in BH4805.",
-                  "probe": "Please use your email address to apply a namespace first. UCLA email is preferred.",
-                  "supported-challenges":
-                  [
-                      { "type": "PIN" },
-                      { "type": "EMAIL" }
-                  ]
-              },
-              {
-                  "ca-prefix": "/ndn/edu/ucla/zhiyi/CA",
-                  "ca-info": "Zhiyi's own ceritificate authority",
-                  "supported-challenges":
-                  [
-                      { "type": "PIN" }
-                  ]
-              }
+              { "type": "PIN" },
+              { "type": "EMAIL" }
           ]
-        }
+      },
+      {
+          "ca-prefix": "/ndn/edu/ucla/zhiyi/CA",
+          "ca-info": "Zhiyi's own ceritificate authority",
+          "supported-challenges":
+          [
+              { "type": "PIN" }
+          ]
+      }
+  ]
+}
+```

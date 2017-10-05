@@ -18,7 +18,33 @@ Interest: /localhost/CA/LIST
 
 CA registers the prefix  `/localhost/CA/LIST` when starts. Whenever CA receives the interest packet. CA would collect all the available CAs and generate a json in NDNCERT client configuration format and reply.
 
-The data packet is signed by the CA using the default key of the local KeyChain.
+The data packet is signed by the CA using the **default key of the local KeyChain**.
+The json format of the data packet is the same as the client configuration, which is like:
+```
+{
+  "ca-list":
+  [
+       {
+           "ca-prefix": "/ndn/edu/ucla/CA",
+           "ca-info": "UCLA's ceritificate authority, located in BH4805.",
+           "probe": "Please use your email address to apply a namespace first. UCLA email is preferred.",
+           "supported-challenges":
+           [
+               { "type": "PIN" },
+               { "type": "EMAIL" }
+           ]
+       },
+       {
+           "ca-prefix": "/ndn/edu/ucla/zhiyi/CA",
+           "ca-info": "Zhiyi's own ceritificate authority",
+           "supported-challenges":
+           [
+               { "type": "PIN" }
+           ]
+       }
+  ]
+}
+```
 
 Two-way security challenge
 --------------------------
