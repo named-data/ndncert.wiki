@@ -8,6 +8,51 @@ Intra-node NDNCERT mainly contains:
 * Local available CA probing
 * Two-way security challenge
 
+Compared with inter-node case, there is no _VALIDATE, _STATUS
+The _SELECT step requires user input from the application.
+
+```
+           certificate requester                        CA
+                     |        /localhost/CA/LIST         |
+                     | --------------------------------> |
+                     |                                   |
+                     |                                   |
+                     |           All available CAs       |
+                     | <-------------------------------- |
+                     |                                   |
+              Select one CA                              |
+                     |        _PROBE (app name)          |
+                     | --------------------------------> |
+                     |                                   |
+                     |                        Assign an available namespace
+                     |               Data                |
+                     | <-------------------------------- |
+                     |                                   |
+            Generate key pair                            |
+      Generate certificate request                       |
+                     |                                   |
+                     |               _NEW                |
+                     | --------------------------------> |
+                     |                                   |
+                     |                      Store request instance and Generate request ID
+                     |                Generate a PIN code and appears on the window of NDNCERT CA
+                     |                                   |
+                     |               Data                |
+                     | <-------------------------------- |
+                     |                                   |
+    Requester types in the code from app                 |
+                     |                                   |
+                     |   _SELECT (with encrypted code)   |
+                     | --------------------------------> |
+                     |                                   |
+                     |                        Code is right, issue cert
+                     |                            if wrong, abort
+                     |             _DOWNLOAD             |
+                     | --------------------------------> |
+                     |                Data               |
+                     | <-------------------------------- |
+```
+
 Local available CA probing
 --------------------------
 Local application instance can send interest to local NDNCERT CA daemon to get all available CAs.
