@@ -324,8 +324,6 @@ The packet formats in NDNCERT.
 - Interest parameters
   * Command Type `_NEW`
   * User certificate request
-  * a signature signed by old certificate private key: For certificate renewal when user wants
-    to change key pair.
 
 - MustBeFresh field must be set
 
@@ -335,11 +333,8 @@ The packet formats in NDNCERT.
 - Verification
 
   When received, several parts need to be verified to ensure authentication:
-  * certificate request signature must be verified
-  * For certificate renewal and key pair change at same time:
-    * Valid signature
-    * The signature key matches the certificate name
-    * The old certificate still not expires
+  * certificate request signature must be verified by the public key provided in the certificate request
+  * command interest signature must be verified by the public key provided in the certificate request
 
 - Interest naming convention
 
