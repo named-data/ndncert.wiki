@@ -6,27 +6,29 @@ Certificate renewal is to renewal a certificate ID without changing the namespac
 Protocol Overview
 =================
 ```
-           certificate requester                        CA
-                     |                                   |
-            Generate key pair                            |
-      Generate certificate request                       |
-                     |                                   |
-                     |              _RENEW               |
-                     | --------------------------------> |
-                     |                                   |
-                     |                Store request instance and Generate request ID
-                     |                  Collect all available challenges
-                     |                                   |
-                     |               Data                |
-                     | <-------------------------------- |
-                     |                                   |
+       certificate requester                        CA
+                 |                                   |
+        Generate key pair                            |
+  Generate certificate request                       |
+                 |                                   |
+                 |              _RENEW               |
+                 | --------------------------------> |
+                 |                                   |
+                 |                Store request instance and Generate request ID
+                 |                  Collect all available challenges
+                 |                                   |
+                 |               Data                |
+                 | <-------------------------------- |
+                 |                                   |
 ```
-The following steps are the same as the NDNCERT protocol for new certificate application.
+**The following steps are the same as the NDNCERT protocol for new certificate application.**
 
 Protocol Detail
 ===============
 
 ## _RENEW Command Interest
+
+**The only difference between _NEW and _RENEW is the signature of the interest packet**
 
 - Interest parameters
   * Command Type `_RENEW`
@@ -52,16 +54,16 @@ Protocol Detail
 
   The interest name format for new certificate and certificate renewal is as follow
   ```
-      /CA-prefix/_RENEW/<new-certificate-request-with-old-namespace>/[signature by old private key]
-                \     /\                                           /
-                 --  -  ---------  --------------------------------
-                   \/            \/
+  /CA-prefix/_RENEW/<new-certificate-request-with-old-namespace>/[signature by old private key]
+            \     /\                                           /
+             --  -  ---------  --------------------------------
+               \/            \/
            Command Type  Certificate component
   ```
 
 ## Data packet answering _RENEW
 
-Same as the data packet answering the _NEW interest
+**Totally same as the data packet answering the _NEW interest**
 
 - JSON format
   * status: The application status.

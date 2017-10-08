@@ -1,8 +1,12 @@
-[[NDN Certificate Management Protocol]]
+Contents
+========
 
-[[Intra Node Design]]
+Protocols:
+* [[NDN Certificate Management Protocol]]
+* [[Intra Node Design]]
+* [[Cert Renewal]]
 
 Challenges:
-- [[Email Challenge]]
-- [[PIN Code Challenge]]
+* [[Email Challenge]]
+* [[PIN Code Challenge]]
 
