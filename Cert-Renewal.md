@@ -1,91 +1,75 @@
-NDNCERT Renewal Protocol
-========================
-
-Certificate renewal is to renewal a certificate ID without changing the namespace of the certificate.
+NDNCERT Renewal Challenge
+=========================
 
 Protocol Overview
 =================
+
+Certificate renewal is to renewal a certificate ID without changing the namespace of the certificate.
+NDNCERT treat renewal as a special security challenge with challenge the requester:
+  * proof of control the old certificate
+  * proof of the new certificate
+  * proof of the identity through some out-of-band way, e.g. PIN code, email, etc.
+
+To renewal a certificate, the requester send a NEW command interest to the CA.
+Among all the challenge choices provided by CA, the requester should select challenge **Renewal**.
+By selecting the **Renewal** challenge, the CA will require the requester to perform the renewal challenge(s) based on CA's configuration.
+Based on CA's configuration (more detail in next section), requester may or may not redo the out-of-band challenge.
+
 ```
-       certificate requester                        CA
-                 |                                   |
-        Generate key pair                            |
-  Generate certificate request                       |
-                 |                                   |
-                 |              _RENEW               |
-                 | --------------------------------> |
-                 |                                   |
-                 |                Store request instance and Generate request ID
-                 |                  Collect all available challenges
-                 |                                   |
-                 |               Data                |
-                 | <-------------------------------- |
-                 |                                   |
+certificate requester                                             CA
+ |                                                                 |
+ |         _SELECT (select renewal challenge + old cert)           |
+ |             double signed by new key and old key                |
+ | --------------------------------------------------------------> |
+ |                                                                 |
+ |                          Verify requester's possession of old cert
+ |                                                                 |
+ |         Check the configuration whether need out-of-band challenge
+ |                    If need, send back the available challenge list
+ |                                    If not, send back the new state
 ```
-**The following steps are the same as the NDNCERT protocol for new certificate application.**
 
-Protocol Detail
-===============
+If need to redo out-of-band challenge, goes like:
+```
+ |          Data (available challenges without renewal)            |
+ | <-------------------------------------------------------------- |
+ |                        Normal _SELECT                           |
+ | --------------------------------------------------------------> |
+```
 
-## _RENEW Command Interest
+If don't need to redo out-of-band challenge, goes like:
+```
+ |             Data (status: challenge is done)                    |
+ | <-------------------------------------------------------------- |
+ |       Normal _VALIDATE or _DOWNLOAD depending on status         |
+ | --------------------------------------------------------------> |
+```
 
-**The only difference between _NEW and _RENEW is the signature of the interest packet**
+Renewal Related Extension of Certificate
+========================================
 
-- Interest parameters
-  * Command Type `_RENEW`
-  * User certificate request
-  * a signature signed by old certificate private key: For certificate renewal when user wants
-    to change key pair.
+### Issuance Records
+This extension helps to remember all historic renewals of the certificate, including the timestamp and whether the out-of-band challenge is redone or not.
+Renewal Record:
+  * renewal date: time point
+  * redo challenge: true/false
 
-- MustBeFresh field must be set
+Renewal Related Configuration
+=============================
 
-- Interest Signature
-  * Signature must be signed by `user certificate key`
+CA's config:
+```
+renewal-latest-challenge-freshness-time: n
+```
+The number of the field is of hour granularity.
+0 implies that one out-of-band challenge should be redone for every renewal.
+-1 implies that requester never needs to redo challenge.
 
-- Verification
+Challenge Detail
+================
 
-  When received, several parts need to be verified to ensure authentication:
-  * certificate request signature must be verified by the public key provided in the **new certificate request**
-  * command interest signature must be verified by public key of the **old certificate** for that namespace
-    * Valid signature
-    * The signature key matches the certificate name
-    * The old certificate still not expires
+The _SELECT interest:
+```
+/CA-prefix/CA/_SELECT/{"request-id":""}/renewal/{"old-cert":""}/<tp>/<randomness>/<Sig1>/<Sig2>
+```
 
-- Interest naming convention
-
-  The interest name format for new certificate and certificate renewal is as follow
-  ```
-  /CA-prefix/_RENEW/<new-certificate-request-with-old-namespace>/[signature by old private key]
-            \     /\                                           /
-             --  -  ---------  --------------------------------
-               \/            \/
-           Command Type  Certificate component
-  ```
-
-## Data packet answering _RENEW
-
-**Totally same as the data packet answering the _NEW interest**
-
-- JSON format
-  * status: The application status.
-  * request-id: The unique ID of the request
-  * challenges: A challenge list from which the certificate requester can select one to go to next step
-  * challenge
-    * challenge-type: The identifier of the challenge
-
-- Example of JSON
-
-  The example is as follow:
-
-        Example #1
-        {
-          "status": "pending",
-          "request-id": "1209381203",
-          "challenges": [
-            {
-              "challenge-type": "PIN"
-            },
-            {
-              "challenge-type": "Email"
-            }
-          ]
-        }

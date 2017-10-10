@@ -80,10 +80,10 @@ the Probe-Info.
 `zhiyi@cs.ucla.edu`.
 
 3. Then certificate requester would get the data back. After validating the data signature, from data content, certificate requester
-gets an available namespace `/ndn/edu/ucla/cs/zhiyi`.
+gets an available namespace `/ucla/zhiyi`.
 
-4. With the namespace, certificate requester then generates an asymmetric key pair `/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]` and a self-signed
-certificate `/ndn/edu/ucla/cs/zhiyi/KEY/[key-id]/self/[cert-version]` as the certificate request.
+4. With the namespace, certificate requester then generates an asymmetric key pair `/ucla/zhiyi/KEY/[key-id]` and a self-signed
+certificate `/ucla/zhiyi/KEY/[key-id]/self/[cert-version]` as the certificate request.
 
 5. After that, certificate requester sends the self-signed certificate to NDN testbed CA through `NEW` interest and fetch a Data
 packet back. After validating the signature of data, requester gets a list of available challenges. In this NDN testbed case,
@@ -240,168 +240,115 @@ The packet formats in NDNCERT.
 
 #### 2.1.1 _PROBE interest packet
 
-- Interest command parameters:
-
-  * Command Type `_PROBE`
-  * Probe information
+- Interest format
+  The interest name format is as follow:
+  ```
+  /CA-prefix/CA/_PROBE/<Probe Information>
+               \      /\                 /
+                -—  --  -------  --------
+                  \/           \/
+          Command Type  Some input from requester
+  ```
 
 - MustBeFresh field must be set
-
-- Verification
-
-  No requirements.
-
-- Interest naming convention
-
-  The interest name format is as follow:
-
-       /CA-prefix/_PROBE/<Probe Information>
-                 \      /\                 /
-                  -—  --  -------  --------
-                    \/           \/
-            Command Type     User provides a name or a email address
-
+- No signature
 - Example of `_PROBE` interest
-
-  * If /ndn/edu/ucla/ CA module requires user to use email address for probe, a PROBE interest
-    can be:
-
-          /ndn/edu/ucla/_PROBE/zhiyi@cs.ucla.edu
-
-  * If /ndn/edu/ucla/cs/zhiyi CA module requires user to use a plain string for probe:
-
-          /ndn/edu/ucla/cs/zhiyi/_PROBE/my-macbook
+  * If /ndn/edu/ucla/ CA module requires user to use email address for probe
+    ```
+    /ndn/edu/ucla/CA/_PROBE/zhiyi@cs.ucla.edu
+    ```
+  * If /ucla/zhiyi CA module requires user to use a plain string for probe:
+    ```
+    /ucla/zhiyi/CA/_PROBE/my-macbook
+    ```
 
 #### 2.1.2 Data packet answering _PROBE
 
-- Verification
-
-  When received, several parts need to be verified to ensure authentication:
-
-  * The data name is the same with the interest sent
-  * CA signature must be verified
-
-- Data structure:
-
-  Part of the data structure is as follow:
-
-                                 +--------------------------+
-                                 |          Content         |
-                                 |+------------------------+|
-                                 ||        JSON File       ||
-                                 |+------------------------+|
-                                 +--------------------------+
-                                 |       SignatureInfo      |
-                                 +--------------------------+
-                                 |       SignatureValue     |
-                                 +--------------------------+
+- Data packet structure: JSON as the content
+  Part of the data structure is as following.
+  ```
+  +--------------------------+
+  |          Content         |
+  |+------------------------+|
+  ||        JSON File       ||
+  |+------------------------+|
+  +--------------------------+
+  |       SignatureInfo      |
+  +--------------------------+
+  |       SignatureValue     |
+  +--------------------------+
+  ```
 
 - JSON format
-
   * Identifier: The namespace assigned by CA to certificate requester based on the hint information
   * CA-info: A link to where CA pubish its statement and policy
 
+- Verification: check data packet signature
 - Example of JSON
 
   The example is as follow:
-
-        Example #1
-        {
-          "identifier": "/ndn/edu/ucla/cs/zhiyi",
-          "ca-info": "/ndn/edu/ucla/cs/www/ca/information.html"
-        }
-
-        Example #2
-        {
-          "identifier": "/ndn/edu/ucla/cs/zhiyi/my-macbook”,
-          "ca-info": ""
-        }
+  ```
+  Example #1
+  {
+    "identifier": "/ucla/zhiyi",
+    "ca-info": "/ucla/www/ca/information.html"
+  }
+  Example #2
+  {
+    "identifier": "/ucla/zhiyi/my-macbook”,
+    "ca-info": ""
+  }
+  ```
 
 ### 2.2 New certificate application packet exchange
 
 #### 2.2.1 _NEW interest packet
-
-- Interest parameters
-  * Command Type `_NEW`
-  * User certificate request
-
-- MustBeFresh field must be set
-
-- Interest Signature
-  * Signature must be signed by `user certificate key`
-
-- Verification
-
-  When received, several parts need to be verified to ensure authentication:
-  * certificate request signature must be verified by the public key provided in the certificate request
-  * command interest signature must be verified by the public key provided in the certificate request
-
-- Interest naming convention
-
+- Interest format
   The interest name format for new certificate and certificate renewal is as follow
-
-      /CA-prefix/_NEW/<certificate-request>/[signature]
+  ```
+  /CA-p refix/CA/_NEW/<certificate-request>/[signature]
                 \    /\                    /
                  -  -  ---------  ---------
                   \/            \/
            Command Type  Certificate component
-
+  ```
+- MustBeFresh field must be set
+- Signing: signed by `user certificate key`
+- Verification: check request signature and interest packet signature
 - Example of `_NEW` interest
-
   * To apply a certificate from /ndn/edu/ucla/ CA, a NEW interest can be:
-
-          /ndn/edu/ucla/_NEW/Bv0DhQdHCANuZG4...xqt5S2+4=/...
+    ```
+    /ndn/edu/ucla/CA/_NEW/Bv0DhQdHCANuZG4...xqt5S2+4=/...
+    ```
 
 #### 2.2.2 Data packet answering _NEW
-- Verification
-
-  When received, several parts need to be verified to ensure authentication:
-  * The data name is the same with the interest sent
-  * CA signature must be verified
-
-- Data structure:
-
-  Part of the data structure is as follow:
-
-                          Parts of the reply data packet of _NEW command
-                                 +--------------------------+
-                                 |          Content         |
-                                 |+------------------------+|
-                                 ||        JSON File       ||
-                                 |+------------------------+|
-                                 +--------------------------+
-                                 |       SignatureInfo      |
-                                 +--------------------------+
-                                 |       SignatureValue     |
-                                 +--------------------------+
-
+- Data packet structure: JSON as the content
 - JSON format
   * status: The application status.
   * request-id: The unique ID of the request
   * challenges: A challenge list from which the certificate requester can select one to go to next step
   * challenge
     * challenge-type: The identifier of the challenge
-
+- Verification: check data packet signature
 - Example of JSON
-
   The example is as follow:
-
-        Example #1
-        {
-          "status": "pending",
-          "request-id": "1209381203",
-          "challenges": [
-            {
-              "challenge-type": "PIN"
-            },
-            {
-              "challenge-type": "Email"
-            }
-          ]
-        }
+  ```
+  Example #1
+  {
+    "status": "pending",
+    "request-id": "1209381203",
+    "challenges": [
+      {
+        "challenge-type": "PIN"
+      },
+      {
+      "challenge-type": "Email"
+      }
+    ]
+  }
+  ```
 
 ### 2.3 Challenge selection and validation packet exchange
-
 #### 2.3.1 _SELECT interest packet
 
 - Interest command parameters:
@@ -421,35 +368,34 @@ The packet formats in NDNCERT.
   * Certificate signature must be verified
   * Signature must match the request ID
 
-- Interest naming convention
+- Interest format
 
   The interest name format is as below:
-
-        /CA-prefix/_SELECT/{"Request-ID": "1209381203"}}/<ChallengeID>/{"Param1": "<param1>", ...}/[Signature components]
-                  \    /\                           /\                                        /
-                   —  -  -------------  ------------  ------------------  --------------------
-                    \/                 \/                                \/
-               Command Type       Request ID          Select a challenge and provide related info
-
+  ```
+  /CA-prefix/CA/_SELECT/{"Request-ID": "1209381203"}}/<ChallengeID>/{"Param1": "<param1>",..}/[Signature components]
+                \    / \                           /\                                       /
+                 —  -   -------------  ------------  ------------------  -------------------
+                  \/                 \/                                \/
+            Command Type       Request ID          Select a challenge and provide related info
+  ```
 - Example of `_SELECT` interest
 
   * If /ndn/edu/ucla/ CA module requires user to use email address for challenge, a SELECT interest can be:
-
-          /ndn/edu/ucla/_SELECT/{"request-id":"111"}/EMAIL/{"email-address":"zhiyi@cs.ucla.edu"}/...
+    ```
+    /ndn/edu/ucla/CA/_SELECT/{"request-id":"111"}/EMAIL/{"email-address":"zhiyi@cs.ucla.edu"}/...
                                                      |        |
                                                      v        |
                              Indicates using email challenge  |
-                                                              |
                                                               v
-                                         User's email address to receive challange email
-
-  * If /ndn/edu/ucla/cs/zhiyi CA module can accept PIN challenge and PIN challenge require nothing in SELECT, then a SELECT interest can be:
-
-          /ndn/edu/ucla/cs/zhiyi/_SELECT/{"request-id":"111"}/PIN/...
+                                         User's email address to receive challenge email
+    ```
+  * If /ucla/zhiyi CA module can accept PIN challenge and PIN challenge require nothing in SELECT, then a SELECT interest can be:
+    ```
+    /ucla/zhiyi/CA/_SELECT/{"request-id":"111"}/PIN/...
                                                             |
                                                             v
                                   Indicates using PIN code challenge
-
+    ```
 
 #### 2.3.2 _VALIDATE interest packet
 
@@ -494,7 +440,7 @@ The packet formats in NDNCERT.
 
   * After sending `_SELECT` to select Pin challenge, then a following `_VALIDATE` interest can be:
 
-          /ndn/edu/ucla/cs/zhiyi/_VALIDATE/{"Request-ID":"111"}/PIN/{"code":"1234"}/...
+          /ucla/zhiyi/_VALIDATE/{"Request-ID":"111"}/PIN/{"code":"1234"}/...
                                                                  |        |
                                                                  v        |
                                        Indicates using PIN code challenge |
@@ -584,18 +530,19 @@ The packet formats in NDNCERT.
 - Interest naming convention
 
   The interest name format is as below:
-
-        /CA-prefix/_DOWNLOAD/{"request-id": "1209381203"}
-                  \        /\                           /
-                   —--  --   -------------  ------------
-                      \/                 \/
+  ```
+  /CA-prefix/CA/_DOWNLOAD/{"request-id": "1209381203"}
+               \        /\                           /
+                —--  --   -------------  ------------
+                   \/                  \/
                Command Type         Request ID
-
+  ```
 - Example of `_DOWNLOAD` interest
 
   * After knowing certificate has been issued, a `_DOWNLOAD` interest to download the certificate can be:
-
-          /ndn/edu/ucla/_DOWNLOAD/{"request-id":"111"}
+    ```
+    /ndn/edu/ucla/CA/_DOWNLOAD/{"request-id":"111"}
+    ```
 
 
 ### 2.5 Error information
@@ -707,12 +654,12 @@ encryprion or without a valid certificate request can be ignored.
 
     For example:
 
-        For the command _NEW to apply for /ndn/edu/ucla/cs/zhiyi,
-          the data should be signed by certificate of the namespace /ndn/edu/ucla/cs.
+        For the command _NEW to apply for /ucla/zhiyi,
+          the data should be signed by certificate of the namespace /ucla.
         For the command _PROBE to ask for available namespace under /ndn/edu/ucla/remap,
           the data should be signed by certificate of the namespace /ndn/edu/ucla/remap.
-        For the command `_VALIDATE` to check status of issuing certificate for /ndn/edu/ucla/cs/zhiyi,
-          the data should be signed by certificate of the namespace /ndn/edu/ucla/cs.
+        For the command `_VALIDATE` to check status of issuing certificate for /ucla/zhiyi,
+          the data should be signed by certificate of the namespace /ucla.
 
 - Signature validation
   * All the signed interests and all the data packets must be verified. If signature is
