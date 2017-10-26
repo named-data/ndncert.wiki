@@ -88,12 +88,11 @@ Two more requirements:
 * CA should be able to work as a proxy for other CAs and redirect certificate request to other CAs
 * For CAs not running on local node, ndncert should be able to control 
 
-Therefore we need to use new CA configuration format to support new features:
+Therefore we need to use add new sections to CA configuration format to support new features:
 ```
 {
-  "list-function-alias": # CA will answer those interests all local available CAs and trusted CAs
+  "list-function-aliases": # CA will answer those interests all local available CAs and trusted CAs
   [
-    { "prefix": "/localhost/CA/LIST"},
     { "prefix": "/ndn/CA/LIST" }
   ],
   "trusted-ca-list": # CAs that are trusted, not including local CAs. CA will fetch trusted CA config
@@ -101,34 +100,7 @@ Therefore we need to use new CA configuration format to support new features:
     { "ca-name": "/ndn/edu/arizona/CA"},
     { "ca-name": "/ndn/edu/memphis/CA"}
   ],
-  "local-ca-list":
-  [
-    {
-        "ca-prefix": "/ndn/edu/ucla/cs/zhiyi",
-        # if there is no "ca-info", the signer of the CA anchor will be showed
-        # if there is no "probe", the probe will be disabled
-        "issuing-freshness": "720",
-        "validity-period": "360",
-        "ca-anchor": "/ndn/edu/ucla/cs/zhiyi/KEY/%9A%E0%C6%C6%09%7C%92i/self/%FD%00%00%01Z%B0%2AJ%B4",
-        "supported-challenges":
-        [
-            { "type": "PIN" }
-        ]
-    },
-    {
-        "ca-prefix": "/ndn/site1",
-        "ca-info": "CA for ndn site1",
-        "probe": "Please use your email address as probe info",
-        "issuing-freshness": "720",
-        "validity-period": "360",
-        "ca-anchor": "/ndn/site1/KEY/%11%BC%22%F4c%15%FF%17/self/%FD%00%00%01Y%C8%14%D9%A5",
-        "supported-challenges":
-        [
-            { "type": "PIN" },
-            { "type": "Email"}
-        ]
-    }
-  ]
+  ...
 }
 ```
 

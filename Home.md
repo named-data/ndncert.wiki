@@ -4,6 +4,7 @@ Contents
 Protocols:
 * [[NDN Certificate Management Protocol]]
 * [[Intra Node Design]]
+* [[List Function]]
 
 Challenges:
 * [[Cert Renewal]]
@@ -11,6 +12,7 @@ Challenges:
 * [[PIN Code Challenge]]
 
 Configuration
+* [[Ca Configuration Sample]]
 * [[Client Configuration Sample]]
 
 Deployment
