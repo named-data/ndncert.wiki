@@ -5,17 +5,17 @@ CA Configuration Sample
 {
   "list-function-aliases": # CA will answer those interests all local available CAs and trusted CAs
   [
-    { "prefix": "/ndn/CA/LIST" }
+    { "alias": "/ndn/CA/LIST" }
   ],
   "trusted-ca-list": # CAs that are trusted, not including local CAs. CA will fetch trusted CA config
   [
-    { "ca-name": "/ndn/edu/arizona/CA"},
-    { "ca-name": "/ndn/edu/memphis/CA"}
+    { "ca-prefix": "/ndn/edu/arizona"},
+    { "ca-prefix": "/ndn/edu/memphis"}
   ],
   "local-ca-list":
   [
     {
-        "ca-prefix": "/ndn/edu/ucla/cs/zhiyi/CA",
+        "ca-prefix": "/ndn/edu/ucla/cs/zhiyi",
         # if there is no "ca-info", the signer of the CA anchor will be showed
         # if there is no "probe", the probe will be disabled
         "issuing-freshness": "720",
@@ -27,7 +27,7 @@ CA Configuration Sample
         ]
     },
     {
-        "ca-prefix": "/ndn/site1/CA",
+        "ca-prefix": "/ndn/site1",
         "ca-info": "CA for ndn site1",
         "probe": "Please use your email address as probe info",
         "issuing-freshness": "720",
