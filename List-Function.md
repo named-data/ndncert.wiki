@@ -84,7 +84,6 @@ The json format of the data packet is the same as the client configuration, whic
 Inter-node LIST Function
 ------------------------
 Two more requirements:
-* CA should be able to support not only `/localhost/CA/LIST` but also allow other nodes to send LIST interest, e.g., `/ndn/CA/LIST`.
 * CA should be able to work as a proxy for other CAs and redirect certificate request to other CAs
 * For CAs not running on local node, ndncert should be able to answer the list and/or probe
 
@@ -94,34 +93,20 @@ Therefore we need to use a new kind of CA item in the configuration to support n
   "ca-list":
     {
         "resolver-ca-prefix": "/ndn",
-        "probe": "example",
-        "ca-info": "example",
-        "signer-cert": "/ndn/edu/ucla/cs/zhiyi/KEY/%9A%E0%C6%C6%09%7C%92i/self/%FD%00%00%01Z%B0%2AJ%B4",
+        "probe": "Please use your email address as input",
+        "ca-info": "This is NDN Testbed CA",
         "related-ca-list":
         [
           {
-            "ca-prefix": "/ndn/edu/arizona",
-            "ca-info": "example",
-            "probe": "example",
-            "certificate": "Bv0CJAcsCANuZG4IBXNpdGUxCANLRVkICBG8IvRjFf8XCARzZWxmCAn9AAABWcgU2aUUCRgBAhkEADbugBX9AU8wggFLMIIBAwYHKoZIzj0CATCB9wIBATAsBgcqhkjOPQEBAiEA/////wAAAAEAAAAAAAAAAAAAAAD///////////////8wWwQg/////wAAAAEAAAAAAAAAAAAAAAD///////////////wEIFrGNdiqOpPns+u9VXaYhrxlHQawzFOw9jvOPD4n0mBLAxUAxJ02CIbnBJNqZnjhE50mt4GffpAEQQRrF9Hy4SxCR/i85uVjpEDydwN9gS3rM6D0oTlF2JjClk/jQuL+Gn+bjufrSnwPnhYrzjNXazFezsu2QGg3v1H1AiEA/////wAAAAD//////////7zm+q2nF56E87nKwvxjJVECAQEDQgAES9Cb9iANUNYmwt5bjwNW1mZgjzIkDJb6FTCdiYWnkMMIVxh2YDllphoWDEAPS6kqJczzCuhnGYpZCp9tTaYKGxZMGwEDHB0HGwgDbmRuCAVzaXRlMQgDS0VZCAgRvCL0YxX/F/0A/Sb9AP4PMTk3MDAxMDFUMDAwMDAw/QD/DzIwMzcwMTE3VDIxMjg0NhdIMEYCIQDXkR1hF3GiP7yLXq+0JBJfi9QC+hhAu/1Bykx+MWz6RAIhANwelBTxxZr2C5bD15mjfhWudK4I1tOb4b/9xWCHyM7F",
-            "supported-challenges":
-            [
-              { "type": "PIN" },
-              { "type": "Credential"}
-            ]
+            "ca-prefix": "/ndn/edu/arizona"
           },
           {
-            "ca-prefix": "/ndn/edu/memphis",
-            "ca-info": "example",
-            "probe": "example",
-            "certificate": "Bv0CJAcsCANuZG4IBXNpdGUxCANLRVkICBG8IvRjFf8XCARzZWxmCAn9AAABWcgU2aUUCRgBAhkEADbugBX9AU8wggFLMIIBAwYHKoZIzj0CATCB9wIBATAsBgcqhkjOPQEBAiEA/////wAAAAEAAAAAAAAAAAAAAAD///////////////8wWwQg/////wAAAAEAAAAAAAAAAAAAAAD///////////////wEIFrGNdiqOpPns+u9VXaYhrxlHQawzFOw9jvOPD4n0mBLAxUAxJ02CIbnBJNqZnjhE50mt4GffpAEQQRrF9Hy4SxCR/i85uVjpEDydwN9gS3rM6D0oTlF2JjClk/jQuL+Gn+bjufrSnwPnhYrzjNXazFezsu2QGg3v1H1AiEA/////wAAAAD//////////7zm+q2nF56E87nKwvxjJVECAQEDQgAES9Cb9iANUNYmwt5bjwNW1mZgjzIkDJb6FTCdiYWnkMMIVxh2YDllphoWDEAPS6kqJczzCuhnGYpZCp9tTaYKGxZMGwEDHB0HGwgDbmRuCAVzaXRlMQgDS0VZCAgRvCL0YxX/F/0A/Sb9AP4PMTk3MDAxMDFUMDAwMDAw/QD/DzIwMzcwMTE3VDIxMjg0NhdIMEYCIQDXkR1hF3GiP7yLXq+0JBJfi9QC+hhAu/1Bykx+MWz6RAIhANwelBTxxZr2C5bD15mjfhWudK4I1tOb4b/9xWCHyM7F",
-            "supported-challenges":
-            [
-              { "type": "PIN" }
-            ]
+            "ca-prefix": "/ndn/edu/memphis"
           }
         ]
     },
   ...
 }
 ```
+Whenever the NDNCERT agent receives a request `/ndn/CA/LIST`, the agent will answer the interest by collecting all the information a requester needed.
+The reply Data packets carry a complete client configuration containing all related CA items.
