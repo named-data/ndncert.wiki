@@ -1,6 +1,9 @@
 Contents
 ========
 
+Instructions
+* [[NDNCERT Instructions]]
+
 Protocols:
 * [[NDN Certificate Management Protocol]]
 * [[Intra Node Design]]
