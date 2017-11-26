@@ -90,23 +90,34 @@ Two more requirements:
 Therefore we need to use a new kind of CA item in the configuration to support new features:
 ```
 {
-  "ca-list":
+  "resolver-ca-prefix": "/ndn",
+  "probe": "Use your email address (edu preferred) as input",
+  "ca-info": "NDN Testbed CA",
+  "related-ca-list":
+  [
     {
-        "resolver-ca-prefix": "/ndn",
-        "probe": "Please use your email address as input",
-        "ca-info": "This is NDN Testbed CA",
-        "related-ca-list":
-        [
-          {
-            "ca-prefix": "/ndn/edu/arizona"
-          },
-          {
-            "ca-prefix": "/ndn/edu/memphis"
-          }
-        ]
+      "ca-prefix": "/ndn/edu/arizona"
     },
-  ...
+    {
+      "ca-prefix": "/ndn/edu/memphis"
+    }
+  ]
 }
 ```
 Whenever the NDNCERT agent receives a request `/ndn/CA/LIST`, the agent will answer the interest by collecting all the information a requester needed.
 The reply Data packets carry a complete client configuration containing all related CA items.
+The format is like:
+```
+{
+  related-ca-list:
+  [
+    {
+      "ca-prefix": "/ndn/edu/arizona"
+    },
+    {
+      "ca-prefix": "/ndn/edu/memphis"
+    }
+  ]
+  trust-schema: "Base64(schema)"
+}
+```
