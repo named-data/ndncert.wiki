@@ -90,34 +90,32 @@ Two more requirements:
 Therefore we need to use a new kind of CA item in the configuration to support new features:
 ```
 {
-  "resolver-ca-prefix": "/ndn",
-  "probe": "Use your email address (edu preferred) as input",
-  "ca-info": "NDN Testbed CA",
-  "related-ca-list":
-  [
-    {
-      "ca-prefix": "/ndn/edu/arizona"
-    },
-    {
-      "ca-prefix": "/ndn/edu/memphis"
-    }
-  ]
-}
+    "resolver-ca-prefix": "/ndn",
+    "issuing-freshness": "720",
+    "validity-period": "360",
+    "probe": "Use your email address (edu preferred) as input",
+    "ca-info": "NDN Testbed CA",
+    "related-ca-list":
+    [
+      { "ca-prefix": "/ndn/edu/arizona" },
+      { "ca-prefix": "/ndn/edu/memphis" }
+    ]
+    "supported-challenges":
+    [
+        { "type": "PIN" }
+    ]
+},
 ```
-Whenever the NDNCERT agent receives a request `/ndn/CA/LIST`, the agent will answer the interest by collecting all the information a requester needed.
+Whenever the NDNCERT agent receives a request `/ndn/CA/_LIST`, the agent will answer the interest by collecting all the information a requester needed.
 The reply Data packets carry a complete client configuration containing all related CA items.
 The format is like:
 ```
 {
-  related-ca-list:
+  ca-list:
   [
-    {
-      "ca-prefix": "/ndn/edu/arizona"
-    },
-    {
-      "ca-prefix": "/ndn/edu/memphis"
-    }
+    { "ca-prefix": "/ndn/edu/arizona" },
+    { "ca-prefix": "/ndn/edu/memphis" }
   ]
-  trust-schema: "Base64(schema)"
+  trust-schema: "/ndn/CA/name/of/trustschema"
 }
 ```

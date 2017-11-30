@@ -7,16 +7,18 @@ CA Configuration Sample
   [
     {
         "resolver-ca-prefix": "/ndn",
+        "issuing-freshness": "720",
+        "validity-period": "360",
         "probe": "Use your email address (edu preferred) as input",
         "ca-info": "NDN Testbed CA",
         "related-ca-list":
         [
-          {
-            "ca-prefix": "/ndn/edu/arizona"
-          },
-          {
-            "ca-prefix": "/ndn/edu/memphis"
-          }
+          { "ca-prefix": "/ndn/edu/arizona" },
+          { "ca-prefix": "/ndn/edu/memphis" }
+        ]
+        "supported-challenges":
+        [
+            { "type": "PIN" }
         ]
     },
     {
