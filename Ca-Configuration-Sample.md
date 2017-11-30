@@ -6,7 +6,7 @@ CA Configuration Sample
   "ca-list":
   [
     {
-        "resolver-ca-prefix": "/ndn",
+        "ca-prefix": "/ndn",
         "issuing-freshness": "720",
         "validity-period": "360",
         "probe": "Use your email address (edu preferred) as input",
