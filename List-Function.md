@@ -7,7 +7,7 @@ Intra-node LIST Function
 ------------------------
 ```
            certificate requester                        CA
-                     |        /localhost/CA/LIST         |
+                     |        /localhost/CA/_LIST        |
                      | --------------------------------> |
                      |                                   |
                      |                                   |
@@ -15,40 +15,12 @@ Intra-node LIST Function
                      | <-------------------------------- |
                      |                                   |
               Select one CA                              |
-                     |        _PROBE (app name)          |
-                     | --------------------------------> |
                      |                                   |
-                     |                        Assign an available namespace
-                     |               Data                |
-                     | <-------------------------------- |
-                     |                                   |
-            Generate key pair                            |
-      Generate certificate request                       |
-                     |                                   |
-                     |               _NEW                |
-                     | --------------------------------> |
-                     |                                   |
-                     |                      Store request instance and Generate request ID
-                     |                Generate a PIN code and appears on the window of NDNCERT CA
-                     |                                   |
-                     |               Data                |
-                     | <-------------------------------- |
-                     |                                   |
-    Requester types in the code from app                 |
-                     |                                   |
-                     |   _SELECT (with encrypted code)   |
-                     | --------------------------------> |
-                     |                                   |
-                     |                        Code is right, issue cert
-                     |                            if wrong, abort
-                     |             _DOWNLOAD             |
-                     | --------------------------------> |
-                     |                Data               |
-                     | <-------------------------------- |
+            Standard NDNCERT Protocol Between requester and one child CA
 ```
 The interest packet name is fixed for now:
 ```
-Interest: /localhost/CA/LIST
+Interest: /localhost/CA/_LIST
 ```
 
 CA registers the prefix  `/localhost/CA/LIST` when starts. Whenever CA receives the interest packet. CA would collect all the available CAs and generate a json in NDNCERT client configuration format and reply.
@@ -87,24 +59,59 @@ Two more requirements:
 * CA should be able to work as a proxy for other CAs and redirect certificate request to other CAs
 * For CAs not running on local node, ndncert should be able to answer the list and/or probe
 
-Therefore we need to use a new kind of CA item in the configuration to support new features:
+There are two possible format for a LIST request.
+1. Without any other additional information. The CA will reply all related CAs.
+```
+           certificate requester                        CA
+                     |          /ndn/CA/_LIST            |
+                     | --------------------------------> |
+                     |                                   |
+                     |                                   |
+                     |  All available CA names + schema  |
+                     | <-------------------------------- |
+                     |                                   |
+              Select one CA                              |
+                     |                                   |
+            Standard NDNCERT Protocol Between requester and one child CA
+```
+2. With some additional information. The CA will reply a recommended CA.
+```
+           certificate requester                        CA
+                     |          /ndn/CA/_LIST            |
+                     | --------------------------------> |
+                     |                                   |
+                     |                                   |
+                     |     Recommend CA name + schema    |
+                     | <-------------------------------- |
+                     |                                   |
+            Standard NDNCERT Protocol Between requester and recommended CA
+```
+
+Therefore we need to use a new kind of CA item in the configuration to support new features.
+The `targeted-list` and `related-ca-list` are LIST function related.
+* `targeted-list` is optional. If any, `targeted-list` should indicate which additional info should be appended to get a recommended CA.
+* `related-ca-list`. If a CA want to support LIST function, this field is required.
 ```
 {
-    "ca-prefix": "/ndn",
-    "issuing-freshness": "720",
-    "validity-period": "360",
-    "probe": "Use your email address (edu preferred) as input",
-    "ca-info": "NDN Testbed CA",
-    "related-ca-list":
-    [
-      { "ca-prefix": "/ndn/edu/arizona" },
-      { "ca-prefix": "/ndn/edu/memphis" }
-    ]
-    "supported-challenges":
-    [
-        { "type": "PIN" }
-    ]
-},
+        "ca-prefix": "/ndn",
+        "issuing-freshness": "720",
+        "validity-period": "360",
+        "ca-info": "NDN Testbed CA",
+
+        "probe": "Use the university/organization name as input",
+
+        "targeted-list": "Use your email address (edu preferred) as input",
+        "related-ca-list":
+        [
+          { "ca-prefix": "/ndn/edu/arizona" },
+          { "ca-prefix": "/ndn/edu/memphis" }
+        ],
+
+        "supported-challenges":
+        [
+            { "type": "PIN" }
+        ]
+    },
 ```
 Whenever the NDNCERT agent receives a request `/ndn/CA/_LIST`, the agent will answer the interest by collecting all the information a requester needed.
 The reply Data packets carry a complete client configuration containing all related CA items.
