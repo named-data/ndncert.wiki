@@ -45,7 +45,6 @@ Here is my CA configuration:
         "ca-prefix": "/zhiyi",
         "issuing-freshness": "720",
         "validity-period": "360",
-        "ca-anchor": "/zhiyi/KEY/X%E9%A7ik%02%14%AA/self/%FD%00%00%01_%26f%17r",
         "supported-challenges":
         [
             { "type": "PIN" },
