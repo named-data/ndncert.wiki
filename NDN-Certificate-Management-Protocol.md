@@ -544,6 +544,9 @@ The packet formats in NDNCERT.
     /ndn/edu/ucla/CA/_DOWNLOAD/{"request-id":"111"}
     ```
 
+#### 2.4.1 _DOWNLOAD Data packet
+
+The issued certificate is encoded as the content of the Data packet directly.
 
 ### 2.5 Error information
 
