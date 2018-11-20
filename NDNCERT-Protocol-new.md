@@ -1,4 +1,4 @@
-NDN Certificate Management Protocol (NDNCERT)
+NDN Certificate Management Protocol (NDNCERT) v0.2
 =============================================
 
 Contents
@@ -10,6 +10,7 @@ Contents
   * [2.1 Overview of NDNCERT Certificate Application/Issuance](#2-1)
   * [2.2 Warm Start and Cold Start](#2-2)
   * [2.3 Packet Format](#2-3)
+  * [2.4 AES-Encrypted TLV Format](#2-4)
 
 * [3. Certificate Renewal](#3)
 
@@ -67,15 +68,13 @@ There are mainly three processes in certificate application.
 
     Notice that the issuer will start keeping requester's application instance at this time point.
 
-  * **`SELECT` Interest for Challenge Selection**
+  * **`CHALLENGE` Interest to Select and Finish the Challenge**
 
-    The certificate requester then selects one challenge and send a `SELECT` Interest to notice the issuer which challenge has been selected.
-    After receiving SELECT Interest, the issuer will perform the challenge for requester.
+    The certificate requester then selects one challenge and send a `CHALLENGE` Interest to notice the issuer which challenge has been selected.
+    After receiving the first `CHALLENGE` Interest, the issuer will perform the challenge for requester.
 
-  * **`VALIDATE` Interest to Finish Challenge**
-
-    During the process or after finishing the selected challenge, the request would send `VALIDATE` Interest to pass required information to the issuer and finish the identity verification.
-    Once the challenge result is verified by the issuer, the issuer will sign the certificate.
+    During the process or after finishing the selected challenge, the request would send more `CHALLENGE` Interests to pass required information to the issuer and finish the identity verification.
+    Once the challenge result is approved by the issuer, the issuer will sign the certificate.
 
   * **`DOWNLOAD` Interest for New Certificate Download**
 
@@ -103,16 +102,12 @@ There are mainly three processes in certificate application.
                   | <-------------------------------- |
                   |                                   |
           select challenge                            |
-                  |              SELECT               |
+                  |            CHALLENGE              |
                   | --------------------------------> |
                   |                                   |
                   |                            Perform Challenge
-                  |               Data                |
-                  | <-------------------------------- |
                   |                                   |
-           Perform Challenge                          |
-                  |             VALIDATE              |
-                  | --------------------------------> |
+       Requester sends more CHALLENGE to finish challenge if needed.
                   |                                   |
                   |                              Check Challenge .....+
                   |                                   |               V
@@ -120,9 +115,6 @@ There are mainly three processes in certificate application.
                   |               Data                |               V
                   | <-------------------------------- |<.... If valid, issue cert
                   |                                   |    Otherwise, return status
-                  |                                   |
-       Requester sends more VALIDATE to finish challenge if needed.
-                  |                                   |
                   |              DOWNLOAD             |
                   | --------------------------------> |
                   |                Data               |
@@ -144,7 +136,7 @@ In warm start scenarios, the challenge is usually **single-direction**: the chal
 
 Cold start means that the requester does not have issuer's certificate pre-installed.
 The use case of cold start is when there is no way for requester to trust the issuer, e.g., in Internet of Things (IoT) scenarios, when a new device is bought, the device does not have pre-defined knowledge of its future home system.
-In warm start scenarios, the challenge is supposed to be **double-direction**: the challenge is for the requester to verify the issuer and at the same time, the issuer can verify requester's identity.
+In code start scenarios, the challenge is supposed to be **double-direction**: the challenge is for the requester to verify the issuer and at the same time, the issuer can verify requester's identity.
 
 <a name="2-3"></a>
 
@@ -152,16 +144,16 @@ In warm start scenarios, the challenge is supposed to be **double-direction**: t
 
 #### 2.3.1 PROBE Interest and Replied Data
 
-- Interest Format
+- **Interest Format**
 
   ```
-  Name: /<CA-prefix>/CA/PROBE/[PlaceHolder]
+  Name: /<CA-Prefix>/CA/PROBE/[ParametersSha256DigestComponent|INFO]
   Parameters: Info for sub-namespace assignment
   Signature: Not required
   Must Be Fresh: True
   ```
 
-- Data Format
+- **Data Format**
 
   ```
   Name: Same as PROBE Interest Name
@@ -173,10 +165,16 @@ In warm start scenarios, the challenge is supposed to be **double-direction**: t
     * "name": assigned sub-namespace (appears when PROBE Interest carries Parameters).
     * "ca-config": ca configuration content (appears when PROBE Interest ends with CA/PROBE/INFO).
 
+  Data Verification Process
 
-- Instructions
+    * The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
+    * The signature value must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
 
-  In warm start scenario, the PlaceHolder is the digest value of Interest Parameters Field and the required information for sub-namespace assignment is placed into the Interest Parameters Field.
+      Notice that in cold start scenarios, using the public key extracted from the `PROBE` Data content to verify the `PROBE` Data signature does not provide any real authenticity and integrity until the requester and the issuer finish the challenge and successfully verify each other.
+
+- **Instructions**
+
+  In warm start scenario, the last name component is the digest value of Interest Parameters Field and the required information for sub-namespace assignment is placed into the Interest Parameters Field.
 
   Notice that the required information is different from issuer to issuer, and for requester to properly give the information, human interaction is usually needed.
   For example, the command line user interface or graphic user interface can prompt `please input your email address.`
@@ -193,7 +191,7 @@ In warm start scenarios, the challenge is supposed to be **double-direction**: t
   This is used in local area network, e.g., smart home WiFi network.
   This Interest is supposed to be a **broadcast** Interest and this Interest can discovery the available issuer(s) in the local network.
 
-- Examples of `PROBE` Interest and Data Exchange
+- **Examples of `PROBE` Interest and Data Exchange**
 
   * Issuer `/ndn/edu/ucla` requires user to use email address for sub-name assignment
 
@@ -228,19 +226,31 @@ In warm start scenarios, the challenge is supposed to be **double-direction**: t
     }
     ```
 
-#### 2.3.2 NEW Interest and Replied Data
+#### 2.3.2 `NEW` Interest and Replied Data
 
-- Interest Format
+- **`NEW` Interest Format**
 
   ```
-  Name: /<CA-prefix>/CA/NEW/[ECDH_Requester_PubKey]/[SignedInterestParameters_Digest]
+  Name: /<CA-prefix>/CA/NEW/[SignedInterestParameters_Digest]
   SignedInterestParameters:
-    Parameters: Certificate Request (Self-signed Certificate)
+    Parameters: JSON File
   InterestSignatureValue: Signed by the private key associated with the public key in the cert
   Must Be Fresh: True
   ```
 
-- Data Format
+  JSON Format:
+
+    * "ecdh-pub": ECDH_Requester_PubKey: the requester's public key used for Elliptic-Curve Diffie-Hellman key agreement.
+    * "cert-request": Certificate Request (Self-signed Certificate).
+
+  Interest Verification Process:
+
+    * The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/).
+    * The signature value can be verified by the public key obtained in the certificate request.
+
+      Notice that using the public key extracted from Interest Parameters to verify the Interest signature does not provide any real authenticity and integrity until the requester finishes the challenge.
+
+- **`NEW` Data Format**
 
   ```
   Name: Same as NEW Interest Name
@@ -250,7 +260,7 @@ In warm start scenarios, the challenge is supposed to be **double-direction**: t
 
   JSON format:
 
-    * "ecdh-pub": Issuer's public key used for Elliptic-Curve Diffie-Hellman key agreement.
+    * "ecdh-pub": ECDH_Issuer_PubKey: the issuer's public key used for Elliptic-Curve Diffie-Hellman key agreement.
     * "request-id": Unique ID assignment for this request instance
     * "status": The application status code.
 
@@ -259,9 +269,14 @@ In warm start scenarios, the challenge is supposed to be **double-direction**: t
       - 3: WAIT_DOWNLOAD
       - 0: FINISHED
 
-    * "challenges": A challenge list from which the requester can select. The list is in the format of `/challenge1/challenge2/challenge3/...`
+    * "challenges": A challenge list from which the requester can select. The list is a JSON array object. The child attribute name is "challenge-id".
 
-- Instructions
+  Data Verification Process
+
+    * The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
+    * The signature value must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
+
+- **Instructions**
 
   In the `NEW` Interest and Data exchange:
 
@@ -276,11 +291,17 @@ In warm start scenarios, the challenge is supposed to be **double-direction**: t
 
     * Global default public parameters: Elliptic Curve NIST p-256 (providing 128 bits security)
 
-    * Customized public parameters can be placed into issuer's configuration. 
+    * Customized public parameters can be placed into issuer's configuration.
       The information is obtained by the issuer with `PROBE` Interest `/<CA-Prefix>/CA/PROBE/INFO` or `/ndn/CA/PROBE/INFO` if enabled.
       In cold start scenarios, the requester cannot verify the issuer's configuration, but this will not damage because when performing double-direction challenge, if the issuer cannot prove its identity, the requester will abandon all the state related to this application.
 
-- Examples of `NEW` Interest and Data Exchange
+  The `ECDH_Requester_PubKey` and the `ECDH_Issuer_PubKey` are raw ECDH public key bits.
+  The default length of ECDH public key bits is defined per the ECDH public parameters.
+
+  After ECDH process, both the requester and the issuer get a shared secret (256 bits using ECDH NIST p-256).
+  The shared secret will directly be used as a AES-256 key.
+
+- **Examples of `NEW` Interest and Data Exchange**
 
   * Example 1
 
@@ -298,16 +319,26 @@ In warm start scenarios, the challenge is supposed to be **double-direction**: t
     "ecdh-pub": "07d60..."
     "request-id": "1209381203"
     "status": 1
-    "challenges": "/Email/PIN/SharedSecret"
+    "challenges": [
+      {
+      "challenge-id": "PIN"
+      },
+      {
+      "challenge-id": "Email"
+      },
+      {
+      "challenge-id": "Shared-Secret"
+      }
+    ]
     }
     ```
 
-#### 2.3.3 SELECT Interest and Replied Data
+#### 2.3.3 CHALLENGE Interest and Replied Data
 
-- Interest Format
+- **`CHALLENGE` Interest Format**
 
   ```
-  Name: /<CA-prefix>/CA/SELECT/[Request_ID]/[SignedInterestParameters_Digest]
+  Name: /<CA-prefix>/CA/CHALLENGE/[Request_ID]/[SignedInterestParameters_Digest]
   SignedInterestParameters:
     Parameters: AES(JSON File)
   InterestSignatureValue: Signed by the private key paired with the public key in Certificate Request
@@ -316,20 +347,25 @@ In warm start scenarios, the challenge is supposed to be **double-direction**: t
 
   JSON Format:
 
-    * "selected-challenge": The challenge selected by the `SELECT` Interest
+    * "selected-challenge": The challenge selected by the `CHALLENGE` Interest
     * other attributes specified by the implementation of selected challenge
 
-- Data Format
+  Interest Verification Process:
+
+    * The JSON file encrypted with AES can be successfully decrypted using the shared secret obtained in the ECDH.
+    * The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/).
+    * The signature value can be verified by the public key obtained in `NEW` Interest's Interest Parameters.
+
+- **`CHALLENGE` Data Format**
 
   ```
-  Name: Same as SELECT Interest Name
+  Name: Same as CHALLENGE Interest Name
   Content: AES(JSON File)
   Signature: Signed by CA's identity key
   ```
 
   JSON format:
 
-    * "request-id": Unique ID assignment for this request instance
     * "status": The application status code.
 
       - 1: WAIT_SELECT
@@ -337,63 +373,37 @@ In warm start scenarios, the challenge is supposed to be **double-direction**: t
       - 3: WAIT_DOWNLOAD
       - 0: FINISHED
 
-    * "selected-challenge": The challenge selected by the `SELECT` Interest
     * "challenge-status": The challenge status code, specified by the selected challenge implementation.
 
-- Instructions
+  Data Verification Process
 
-  In `SELECT` Interest, the selected challenge name and the parameters provided by the requester will be encrypted with AES.
-  In `SELECT` Data, the whole content will be encrypted with AES.
+    * The JSON file encrypted with AES can be successfully decrypted using the shared secret obtained in the ECDH.
+    * The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
+    * The signature value must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
+
+- **Instructions**
+
+  In `CHALLENGE` Interest, the selected challenge name and the parameters provided by the requester will be encrypted with AES.
+  In `CHALLENGE` Data, the whole content will be encrypted with AES.
   The AES key is the shared secret negotiated from the ECDH in `NEW` Interest and Data exchange.
 
-#### 2.3.4 VALIDATE Interest and Replied Data
+  After receiving the `CHALLENGE` Interest packet for the first time, the issuer is supposed to perform specified challenge to verify the requester's legality.
 
-- Interest Format
+  One or more `CHALLENGE` Interest and Data exchange can be performed in order to finish the challenge.
 
-  ```
-  Name: /<CA-prefix>/CA/VALIDATE/[Request_ID]/[SignedInterestParameters_Digest]
-  SignedInterestParameters:
-    Parameters: AES(JSON File)
-  InterestSignatureValue: Signed by the private key paired with the public key in Certificate Request
-  Must Be Fresh: True
-  ```
+  Once the "status" JSON attribute is `WAIT_DOWNLOAD` in the replied `CHALLENGE` Data packet, the requester then knows the challenge result has been successfully approved.
+  After that, the requester can send `DOWNLOAD` Interest to fetch the issued certificate back.
 
-  JSON Format:
+#### 2.3.4 DOWNLOAD Interest and Replied Data
 
-    * "selected-challenge": The challenge selected by the `SELECT` Interest
-    * other attributes specified by the implementation of selected challenge
-
-- Data Format
-
-  ```
-  Name: Same as VALIDATE Interest Name
-  Content: AES(JSON File)
-  Signature: Signed by CA's identity key
-  ```
-  
-  JSON format:
-
-    * "request-id": Unique ID assignment for this request instance
-    * "status": The application status code.
-
-      - 1: WAIT_SELECT
-      - 2: WAIT_VALIDATE
-      - 3: WAIT_DOWNLOAD
-      - 0: FINISHED
-
-    * "selected-challenge": The challenge selected by the `SELECT` Interest
-    * "challenge-status": The challenge status code, specified by the selected challenge implementation.
-
-#### 2.3.5 DOWNLOAD Interest and Replied Data
-
-- Interest Format
+- **`DOWNLOAD` Interest Format**
 
   ```
   Name: /<CA-prefix>/CA/DOWNLOAD/[Request_ID]
   Must Be Fresh: True
   ```
 
-- Data Format
+- **`DOWNLOAD` Data Format**
 
   ```
   Name: Same as DOWNLOAD Interest Name
@@ -401,6 +411,26 @@ In warm start scenarios, the challenge is supposed to be **double-direction**: t
   Signature: Signed by CA's identity key
   ```
 
+  Data Verification Process
+
+    * The KeyLocator in Data Signature Info element of the **encapsulated Certificate** must starts with the /<CA-Prefix>/KEY
+    * The signature value of the **encapsulated Certificate** must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
+
+<a name="2-4"></a>
+
+## 2.4 AES-Encrypted TLV Format
+
+In the above mentioned NDNCERT cert application/issuance packet exchange process, the JSON file used after the `NEW` step are all encrypted with AES.
+NDNCERT takes the similar format used by [Named-based Access Control (NAC)](https://github/zhiyi-zhang/nac) and [Named-based Access Control with Attribute-based Encryption (NAC-ABE)](https://github/zhiyi-zhang/nac-abe).
+
+```
+EncryptedPayload = ENCRYPTED_PAYLOAD (T) length (L)
+                   Bytes+ (V)
+
+InitialVector = INITIAL_VECTOR (T) length (L)
+                   Bytes+ (V)
+```
+The above two TLV blocks should be embedded into Interest Parameters element and the Data Content element when used.
 
 <a name="3"></a>
 
