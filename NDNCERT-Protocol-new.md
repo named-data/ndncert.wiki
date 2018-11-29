@@ -187,9 +187,9 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   With this special PROBE Interest, a requester can fetch the information of the issuer, including the certificate, the requirement of certificate application, and so on.
   This Interest is recommended if the requester has not talked with the issuer before.
 
-  Another special case of PROBE Interest is `/ndn/CA/PROBE/INFO` (with no Interest Parameters Field).
+  Another special case of PROBE Interest is `/localhop/CA/PROBE/INFO` (with no Interest Parameters Field).
   This is used in local area network, e.g., smart home WiFi network.
-  This Interest is supposed to be a **broadcast** Interest and this Interest can discovery the available issuer(s) in the local network.
+  This Interest is supposed to be a **broadcast** Interest and this Interest can discover the available issuer(s) in the local network.
 
 - **Examples of `PROBE` Interest and Data Exchange**
 
@@ -261,12 +261,12 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   JSON format:
 
     * "ecdh-pub": ECDH_Issuer_PubKey: the issuer's public key used for Elliptic-Curve Diffie-Hellman key agreement.
+    * "salt": 64 bits or longer random value.
     * "request-id": Unique ID assignment for this request instance
     * "status": The application status code.
 
       - 1: WAIT_SELECT
       - 2: WAIT_VALIDATE
-      - 3: WAIT_DOWNLOAD
       - 0: FINISHED
 
     * "challenges": A challenge list from which the requester can select. The list is a JSON array object. The child attribute name is "challenge-id".
@@ -295,11 +295,14 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
       The information is obtained by the issuer with `PROBE` Interest `/<CA-Prefix>/CA/PROBE/INFO` or `/ndn/CA/PROBE/INFO` if enabled.
       In cold start scenarios, the requester cannot verify the issuer's configuration, but this will not damage because when performing double-direction challenge, if the issuer cannot prove its identity, the requester will abandon all the state related to this application.
 
-  The `ECDH_Requester_PubKey` and the `ECDH_Issuer_PubKey` are raw ECDH public key bits.
+  The `ECDH_Requester_PubKey` and the `ECDH_Issuer_PubKey` are BASE64-encoded ECDH compressed public key bits.
   The default length of ECDH public key bits is defined per the ECDH public parameters.
 
   After ECDH process, both the requester and the issuer get a shared secret (256 bits using ECDH NIST p-256).
-  The shared secret will directly be used as a AES-256 key.
+  A Key Derivation Function (KDF) will be applied on the shared secret for better security.
+  In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 128-bit AES key from the shared secret from ECDH.
+  The HKDF function will be invoked on the shared secret and also a salt.
+  In HKDF, the salt value should be the "salt" value in the JSON file of the `NEW` Data.
 
 - **Examples of `NEW` Interest and Data Exchange**
 
@@ -370,10 +373,11 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
       - 1: WAIT_SELECT
       - 2: WAIT_VALIDATE
-      - 3: WAIT_DOWNLOAD
       - 0: FINISHED
 
     * "challenge-status": The challenge status code, specified by the selected challenge implementation.
+    * "remaining-tries": The remaining times that the requester can send a challenge Interest.
+    * "remaining-time": The remaining time for the requester to finish the challenge.
 
   Data Verification Process
 
@@ -391,8 +395,11 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   One or more `CHALLENGE` Interest and Data exchange can be performed in order to finish the challenge.
 
-  Once the "status" JSON attribute is `WAIT_DOWNLOAD` in the replied `CHALLENGE` Data packet, the requester then knows the challenge result has been successfully approved.
+  Once the "status" JSON attribute is `FINISHED` in the replied `CHALLENGE` Data packet, the requester then knows the challenge result has been successfully approved.
   After that, the requester can send `DOWNLOAD` Interest to fetch the issued certificate back.
+
+  The `remaining-tries` and `remaining-time` attributes are used to ensure the freshness of the challenge.
+  The value of the two attributes are supposed to be defined by the specific challenge implementation.
 
 #### 2.3.4 DOWNLOAD Interest and Replied Data
 
