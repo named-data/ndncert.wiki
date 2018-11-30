@@ -1,8 +1,6 @@
-NDN Certificate Management Protocol (NDNCERT) v0.2
-=============================================
+# NDN Certificate Management Protocol (NDNCERT) v0.2
 
-Contents
---------
+## Contents
 
 * [1. Overview](#1)
 * [2. Certificate Application/Issuance](#2)
@@ -25,6 +23,8 @@ Contents
 
 ## 1. Overview
 
+***
+
 In Named Data Networking (NDN), to generate Data packets with legitimate names and verifiable signatures, an application (producer) needs to obtain a name and a certificate for that name.
 With trust anchors, an entity could apply for a certificate
 from a trusted certificate signer, which can be processed either
@@ -46,6 +46,8 @@ This specification provides details and packet formats to request certificates, 
 <a name="2"></a>
 
 ## 2. Certificate Application/Issuance
+
+***
 
 <a name="2-1"></a>
 
@@ -135,7 +137,6 @@ Requester sends more CHALLENGE to finish challenge if needed.
 Warm start means that the requester trusts the issuer in advance, which means the requester has already installed the issuer's certificate.
 The use case of warm start is mainly where the issuer is well-known, e.g., NDN Testbed Certificate Authority, UCLA Official Certificate Authority.
 In warm start scenarios, the challenge is usually **single-direction**: the challenge is used to verify a requester's identity or legality.
-
 
 #### **Cold Start**
 
@@ -430,7 +431,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
 <a name="2-4"></a>
 
-## 2.4 AES-Encrypted TLV Format
+### 2.4 AES-Encrypted TLV Format
 
 In the above mentioned NDNCERT cert application/issuance packet exchange process, the JSON file used after the `NEW` step are all encrypted with AES.
 NDNCERT takes the similar format used by [Named-based Access Control (NAC)](https://github/zhiyi-zhang/nac) and [Named-based Access Control with Attribute-based Encryption (NAC-ABE)](https://github/zhiyi-zhang/nac-abe).
@@ -448,11 +449,15 @@ The above two TLV blocks should be embedded into Interest Parameters element and
 
 ## 3. Certificate Renewal
 
+***
+
 TBD
 
 <a name="4"></a>
 
 ## 4. Certificate Revocation and Revocation Status Query
+
+***
 
 <a name="4-1"></a>
 
