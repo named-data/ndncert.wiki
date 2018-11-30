@@ -16,6 +16,11 @@ Contents
 
 * [4. Certificate Revocation](#4)
 
+  * [4.1 NDNCERT Certificate Revocation and ](#4-1)
+  * [4.2 NDNCERT Revocation Status Query](#4-2)
+  * [4.3 Certificate Revocation Packet Formats](#4-3)
+  * [4.4 Certificate Revocation Status Packet Formats](#4-3)
+
 <a name="1"></a>
 
 ## 1. Overview
@@ -83,42 +88,42 @@ There are mainly three processes in certificate application.
 
 
 ```
-        certificate requester                        CA
-                  |               PROBE               |
-                  | --------------------------------> |
-                  |                                   |
-                  |                        Get an available namespace
-                  |               Data                |
-                  | <-------------------------------- |
-                  |                                   |
-         Generate key pair                            |
-   Generate certificate request                       |
-                  |                NEW                |
-                  | --------------------------------> |
-                  |                                   |
-                  |                           Prepare challenge list
-                  |                            Generate request ID
-                  |               Data                |
-                  | <-------------------------------- |
-                  |                                   |
-          select challenge                            |
-                  |            CHALLENGE              |
-                  | --------------------------------> |
-                  |                                   |
-                  |                            Perform Challenge
-                  |                                   |
-       Requester sends more CHALLENGE to finish challenge if needed.
-                  |                                   |
-                  |                              Check Challenge .....+
-                  |                                   |               V
-                  |                                   |         Verify result
-                  |               Data                |               V
-                  | <-------------------------------- |<.... If valid, issue cert
-                  |                                   |    Otherwise, return status
-                  |              DOWNLOAD             |
-                  | --------------------------------> |
-                  |                Data               |
-                  | <-------------------------------- |
+     certificate requester                        CA
+             |               PROBE               |
+             | --------------------------------> |
+             |                                   |
+             |                        Get an available namespace
+             |               Data                |
+             | <-------------------------------- |
+             |                                   |
+    Generate key pair                            |
+Generate certificate request                     |
+             |                NEW                |
+             | --------------------------------> |
+             |                                   |
+             |                           Prepare challenge list
+             |                            Generate request ID
+             |               Data                |
+             | <-------------------------------- |
+             |                                   |
+     select challenge                            |
+             |            CHALLENGE              |
+             | --------------------------------> |
+             |                                   |
+             |                            Perform Challenge
+             |                                   |
+Requester sends more CHALLENGE to finish challenge if needed.
+             |                                   |
+             |                              Check Challenge .....+
+             |                                   |               V
+             |                                   |         Verify result
+             |               Data                |               V
+             | <-------------------------------- |<.... If valid, issue cert
+             |                                   |    Otherwise, return status
+             |              DOWNLOAD             |
+             | --------------------------------> |
+             |                Data               |
+             | <-------------------------------- |
 ```
 
 <a name="2-2"></a>
@@ -447,6 +452,222 @@ TBD
 
 <a name="4"></a>
 
-## 4. Certificate Revocation
+## 4. Certificate Revocation and Revocation Status Query
 
-TBD
+<a name="4-1"></a>
+
+### 4.1 NDNCERT Certificate Revocation
+
+In cases when a certificate owner
+
+  * no longer uses the certificate,
+  * wants to change the detail of its certificate,
+  * found its private key being compromised,
+
+the certificate owner should use certificate revocation protocol to revoke its certificate from the certificate issuer,
+
+In NDNCERT, a certificate owner can use `REVOKE` Interest packet to revoke its certificate.
+After receiving the `REVOKE` Interest, the issuer of the certificate will perform a challenge on the certificate owner to ensure that the requester has authority to revoke the certificate.
+
+As shown in the figure, the certificate revocation protocol in NDNCERT is like:
+
+  * **`REVOKE` Interest to Start a Revocation**
+
+    The requester first sends an interest called `REVOKE` to inform the issuer which certificate to revoke.
+    The issuer should then return a list of challenges that can be used to verify the requester.
+
+  * **`CHALLENGE` Interest to Select and Finish the Challenge**
+
+    The certificate requester then selects one challenge and send a `CHALLENGE` Interest to notice the issuer which challenge has been selected.
+    After receiving the first `CHALLENGE` Interest, the issuer will perform the challenge for requester.
+
+    During the process or after finishing the selected challenge, the request would send more `CHALLENGE` Interests to pass required information to the issuer and finish the identity verification.
+    Once the challenge result is approved by the issuer, the issuer will revoke the certificate.
+
+
+```
+  certificate requester                        CA
+            |              REVOKE               |
+            | --------------------------------> |
+            |                                   |
+            |                           Prepare challenge list
+            |                            Generate request ID
+            |               Data                |
+            | <-------------------------------- |
+            |                                   |
+          select challenge                            |
+            |            CHALLENGE              |
+            | --------------------------------> |
+            |                                   |
+            |                            Perform Challenge
+            |                                   |
+Requester sends more CHALLENGE to finish challenge if needed.
+            |                                   |
+            |                              Check Challenge .....+
+            |                                   |               V
+            |                                   |         Verify result
+            |               Data                |               V
+            | <-------------------------------- |<... If valid, revoke cert
+            |                                   |    Otherwise, return status
+```
+
+<a name="4-2"></a>
+
+### 4.2 Revocation Status Query
+
+Trusting signatured signed by a revoked certificate will cause severe security problems.
+To prevent users from accepting revoked certificates, NDNCERT provides different methods of revocation status query for different scenarios.
+
+#### 4.2.1 Passive Certificate Revocation / No Revocation
+
+This method does not require any certificate revocation operations nor certificate revocation status query.
+When issuing a certificate at the first place, the issuer should make the certificate validity period short enough so that even the private key is compromised, the damage of the certificate is limited.
+
+#### 4.2.2 Revocation Announcement Query
+
+This method requires certificate revocation operations.
+When a certificate owner successfully revokes a certificate, the issuer will issue a certificate revocation announcement following the pre-defined naming convention in NDNCERT: the revocation announcement is a Data packet with Data name: `/<NDN Certificate Name>/REVOKE`.
+By querying the announcement, a user can learn whether a certificate has been revoked or not.
+
+With revocation announcement query, a issuer or the revocation requester should make the revocation announcement as available as possible.
+For example, the announcement can be replicated in many different repositories or stored in a distributed ledger system (e.g., a blockchain-based ledger).
+
+This method does not require the issuer to be online when users want to check the revocation status but this method is considered to be best-effort only since this method subjects to the availability of the announcement Data.
+
+#### 4.2.3 Time-stamped Certificate Status Query
+
+This method mimics the OCSP Stapling extension of TLS Certificate Status Request and realize the notion of stapling in a named-data style.
+This method requires the issuer or a separate process/thread to be online regularly (e.g., every one hour, every day, etc.) and issue the certificate status Data packet for all the unrevoked certificates.
+A certificate status Data serves as a guarantee that a certificate is still valid in the defined time period (e.g., from the current time to the next issuer's online time).
+
+For a producer to offer better consumer experience, a producer can obtain the certificate status Data packets in advance and utilize [certificate bundle](https://named-data.net/publications/techreports/ndn-0054-1-cert-bundle) to bundle the certificates and the certificate status together so that the consumer does not need to fetch the certificate status in real time at the cost of additional latency.
+
+<a name="4-3"></a>
+
+### 4.3 Certificate Revocation Packet Formats
+
+#### 2.3.1 REVOKE Interest and Replied Data
+
+- **Interest Format**
+
+  ```
+  Name: /<CA-Prefix>/CA/REVOKE/[ParametersSha256DigestComponent]
+  Parameters: JSON File
+  Signature: Not required
+  Must Be Fresh: True
+  ```
+
+  JSON Format:
+
+    * "ecdh-pub": ECDH_Requester_PubKey: the requester's public key used for Elliptic-Curve Diffie-Hellman key agreement.
+    * "cert-revoke": The name of the certificate that is to be revoked.
+
+- **Data Format**
+
+  ```
+  Name: Same as REVOKE Interest Name
+  Content: JSON File
+  Signature: Signed by CA's identity key
+  ```
+  JSON format:
+
+    * "ecdh-pub": ECDH_Issuer_PubKey: the issuer's public key used for Elliptic-Curve Diffie-Hellman key agreement.
+    * "salt": 64 bits or longer random value.
+    * "request-id": Unique ID assignment for this request instance
+    * "status": The application status code.
+
+      - 1: WAIT_SELECT
+      - 2: WAIT_VALIDATE
+      - 0: FINISHED
+
+    * "challenges": A challenge list from which the requester can select. The list is a JSON array object. The child attribute name is "challenge-id".
+
+  Data Verification Process
+
+    * The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
+    * The signature value must be verified using the public key pre-installed.
+    Notice that there is no cold start scenarios in certificate revocation.
+
+- **Instructions**
+
+  In the `NEW` Interest and Data exchange:
+
+    * The requester and the issuer follow Elliptic-Curve Diffie-Hellman (ECDH) protocol and negotiate a shared secret key for future use.
+
+  Regarding the public parameters used for ECDH process, there are two options:
+
+    * Global default public parameters: Elliptic Curve NIST p-256 (providing 128 bits security)
+
+    * Customized public parameters can be placed into issuer's configuration.
+      The information is obtained by the issuer with `PROBE` Interest `/<CA-Prefix>/CA/PROBE/INFO` or `/ndn/CA/PROBE/INFO` if enabled.
+      In cold start scenarios, the requester cannot verify the issuer's configuration, but this will not damage because when performing double-direction challenge, if the issuer cannot prove its identity, the requester will abandon all the state related to this application.
+
+  The `ECDH_Requester_PubKey` and the `ECDH_Issuer_PubKey` are BASE64-encoded ECDH compressed public key bits.
+  The default length of ECDH public key bits is defined per the ECDH public parameters.
+
+  After ECDH process, both the requester and the issuer get a shared secret (256 bits using ECDH NIST p-256).
+  A Key Derivation Function (KDF) will be applied on the shared secret for better security.
+  In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 128-bit AES key from the shared secret from ECDH.
+  The HKDF function will be invoked on the shared secret and also a salt.
+  In HKDF, the salt value should be the "salt" value in the JSON file of the `REVOKE` Data.
+
+<a name="4-4"></a>
+
+### 4.4 Revocation Status Query Packet Formats
+
+#### 4.4.1 Revocation Announcement Packet Format
+
+- **Interest Format**
+
+  ```
+  Name: /<Certificate-Name>/REVOKE
+  Signature: Not required
+  ```
+
+- **Data Format**
+
+  ```
+  Name: Same as REVOKE Interest Name
+  Content: JSON File
+  Signature: Signed by CA's identity key
+  ```
+  JSON format:
+
+    * "revoke-time": The timestamp when the certificate is revoked.
+
+  Data Verification Process
+
+    * The KeyLocator in Data Signature Info element must be the same as the KeyLocator of the revoked Certificate.
+    * The signature value must be verified using the public key of the issuer.
+
+#### 4.4.2 Time-stamped Certificate Status Packet Format
+
+- **Interest Format**
+
+  ```
+  Name: /<Certificate-Name>/STATUS
+  Signature: Not required
+  ```
+
+- **Data Format**
+
+  ```
+  Name: Same as REVOKE Interest Name
+  Content: JSON File
+  Signature: Signed by CA's identity key
+  ```
+  JSON format:
+
+    * "cert-status": The status of the certificate
+
+      - 1: VALID
+      - 2: REVOKED
+      - 0: UNKNOWN
+
+    * "issue-time": The timestamp when the status packet is generated.
+    * "valid-before": The timestamp before which the status of the certificate will not be changed.
+
+  Data Verification Process
+
+    * The KeyLocator in Data Signature Info element must be the same as the KeyLocator of the revoked Certificate.
+    * The signature value must be verified using the public key of the issuer.
