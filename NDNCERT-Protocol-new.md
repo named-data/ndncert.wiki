@@ -14,7 +14,7 @@
 
 * [4. Certificate Revocation](#4)
 
-  * [4.1 NDNCERT Certificate Revocation and ](#4-1)
+  * [4.1 NDNCERT Certificate Revocation](#4-1)
   * [4.2 NDNCERT Revocation Status Query](#4-2)
   * [4.3 Certificate Revocation Packet Formats](#4-3)
   * [4.4 Certificate Revocation Status Packet Formats](#4-3)
