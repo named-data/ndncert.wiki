@@ -377,13 +377,16 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
     * "status": The application status code.
 
-      - 1: WAIT_SELECT
-      - 2: WAIT_VALIDATE
-      - 0: FINISHED
+      - 0: STATUS_BEFORE_CHALLENGE. The challenge has not been inited yet.
+      - 1: STATUS_CHALLENGE. The challenge is on going.
+      - 2: STATUS_PENDING. The challenge succeeded but certificate issuer has not issued the certificate.
+      - 3: STATUS_SUCCESS. The certificate has been issued already.
+      - 4: STATUS_FAILURE. The certificate request failed because of a challenge failure.
 
     * "challenge-status": The challenge status code, specified by the selected challenge implementation.
     * "remaining-tries": The remaining times that the requester can send a challenge Interest.
     * "remaining-time": The remaining time for the requester to finish the challenge.
+    * "certificate-id": (appears only when STATUS_SUCCESS) The certificate id of the newly issued certificate.
 
   Data Verification Process
 
