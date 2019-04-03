@@ -54,39 +54,39 @@ This specification provides details and packet formats to request certificates, 
 ### 2.1 Overview of NDNCERT Certificate Application/Issuance
 
 In NDN any node can take a role of certificate issuer/signer, managing certificates in the designated namespace.
-There are mainly two kinds of issuer:
+There are mainly two kinds of an issuer:
 
   * A self-signed local trust anchor for the namespace.
   * A delegated certificate for the namespace.
 
-The following diagram illustrates the main process for a issuer to perform new certificate issuance.
-There are mainly three processes in certificate application.
+The following diagram illustrates the main process for an issuer to perform new certificate issuance.
+There are mainly three processes in the certificate application.
 
   * **`PROBE` Interest for Sub Namespace Assignment**
 
     The certificate requester first sends an interest called `PROBE` to ask for an available namespace from the issuer.
-    PROBE Interest can carry information that is used for issuer to decide the namespace assignment.
+    PROBE Interest can carry information that is used for the issuer to decide the namespace assignment.
     The issuer will reply an available namespace to certificate requester.
 
   * **`NEW` Interest to Start a New Certificate Application**
 
-    The certificate requester first prepare a pair of asymmetric key (existing key pair or newly generated key pair) with the name obtained in the previous step and send a `NEW` interest to the issuer to start an application.
-    When the issuer receives the `NEW` Interest, the issuer will collect all available out-of-band or in-band identity verification methods (called challenge) according its own policy and reply the challenge list and a unique application ID to the requester.
+    The certificate requester first prepares a pair of asymmetric key (existing key pair or newly generated key pair) with the name obtained in the previous step and send a `NEW` interest to the issuer to start an application.
+    When the issuer receives the `NEW` Interest, the issuer will collect all available out-of-band or in-band identity verification methods (called challenge) according to its own policy and reply the challenge list and a unique application ID to the requester.
 
     Notice that the issuer will start keeping requester's application instance at this time point.
 
   * **`CHALLENGE` Interest to Select and Finish the Challenge**
 
     The certificate requester then selects one challenge and send a `CHALLENGE` Interest to notice the issuer which challenge has been selected.
-    After receiving the first `CHALLENGE` Interest, the issuer will perform the challenge for requester.
+    After receiving the first `CHALLENGE` Interest, the issuer will perform the challenge for the requester.
 
-    During the process or after finishing the selected challenge, the request would send more `CHALLENGE` Interests to pass required information to the issuer and finish the identity verification.
+    During the process or after finishing the selected challenge, the request would send more `CHALLENGE` Interests to pass the required information to the issuer and finish the identity verification.
     Once the challenge result is approved by the issuer, the issuer will sign the certificate.
 
   * **`DOWNLOAD` Interest for New Certificate Download**
 
     Once certificate requester knows the certificate has been signed by the issuer.
-    Requester can fetch the certificate using `DOWNLOAD` Interest.
+    The requester can fetch the certificate using `DOWNLOAD` Interest.
 
 
 ```
@@ -141,7 +141,7 @@ In warm start scenarios, the challenge is usually **single-direction**: the chal
 #### **Cold Start**
 
 Cold start means that the requester does not have issuer's certificate pre-installed.
-The use case of cold start is when there is no way for requester to trust the issuer, e.g., in Internet of Things (IoT) scenarios, when a new device is bought, the device does not have pre-defined knowledge of its future home system.
+The use case of cold start is when there is no way for the requester to trust the issuer, e.g., in Internet of Things (IoT) scenarios, when a new device is bought, the device does not have pre-defined knowledge of its future home system.
 In code start scenarios, the challenge is supposed to be **double-direction**: the challenge is for the requester to verify the issuer and at the same time, the issuer can verify requester's identity.
 
 <a name="2-3"></a>
@@ -180,21 +180,21 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
 - **Instructions**
 
-  In warm start scenario, the last name component is the digest value of Interest Parameters Field and the required information for sub-namespace assignment is placed into the Interest Parameters Field.
+  In the warm start scenario, the last name component is the digest value of Interest Parameters Field and the required information for sub-namespace assignment is placed into the Interest Parameters Field.
 
-  Notice that the required information is different from issuer to issuer, and for requester to properly give the information, human interaction is usually needed.
-  For example, the command line user interface or graphic user interface can prompt `please input your email address.`
+  Notice that the required information is different from issuer to issuer, and for a requester to properly give the information, human interaction is usually needed.
+  For example, the command line user interface or graphical user interface can prompt `please input your email address.`
 
   In cases where human interaction is impossible or hard, e.g., when a constrained IoT board is applying for a certificate, the sub-namespace assignment step can be omitted.
 
-  In cold start scenario, given the requester has no idea how to perform the sub-namespace assignment, this step can be omitted.
+  In a cold start scenario, given the requester has no idea how to perform the sub-namespace assignment, this step can be omitted.
 
   One special case of PROBE Interest is `/<CA-prefix>/CA/PROBE/INFO` (with no Interest Parameters Field).
   With this special PROBE Interest, a requester can fetch the information of the issuer, including the certificate, the requirement of certificate application, and so on.
   This Interest is recommended if the requester has not talked with the issuer before.
 
   Another special case of PROBE Interest is `/localhop/CA/PROBE/INFO` (with no Interest Parameters Field).
-  This is used in local area network, e.g., smart home WiFi network.
+  This is used in the local area network, e.g., smart home WiFi network.
   This Interest is supposed to be a **broadcast** Interest and this Interest can discover the available issuer(s) in the local network.
 
 - **Examples of `PROBE` Interest and Data Exchange**
@@ -299,7 +299,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
     * Customized public parameters can be placed into issuer's configuration.
       The information is obtained by the issuer with `PROBE` Interest `/<CA-Prefix>/CA/PROBE/INFO` or `/ndn/CA/PROBE/INFO` if enabled.
-      In cold start scenarios, the requester cannot verify the issuer's configuration, but this will not damage because when performing double-direction challenge, if the issuer cannot prove its identity, the requester will abandon all the state related to this application.
+      In cold start scenarios, the requester cannot verify the issuer's configuration, but this will not damage because when performing a double-direction challenge, if the issuer cannot prove its identity, the requester will abandon all the state related to this application.
 
   The `ECDH_Requester_PubKey` and the `ECDH_Issuer_PubKey` are BASE64-encoded ECDH compressed public key bits.
   The default length of ECDH public key bits is defined per the ECDH public parameters.
@@ -357,7 +357,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   JSON Format:
 
     * "selected-challenge": The challenge selected by the `CHALLENGE` Interest
-    * other attributes specified by the implementation of selected challenge
+    * other attributes specified by the implementation of the selected challenge
 
   Interest Verification Process:
 
@@ -377,8 +377,8 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
     * "status": The application status code.
 
-      - 0: STATUS_BEFORE_CHALLENGE. The challenge has not been inited yet.
-      - 1: STATUS_CHALLENGE. The challenge is on going.
+      - 0: STATUS_BEFORE_CHALLENGE. The challenge has not been initialized yet.
+      - 1: STATUS_CHALLENGE. The challenge is ongoing.
       - 2: STATUS_PENDING. The challenge succeeded but certificate issuer has not issued the certificate.
       - 3: STATUS_SUCCESS. The certificate has been issued already.
       - 4: STATUS_FAILURE. The certificate request failed because of a challenge failure.
@@ -400,7 +400,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   In `CHALLENGE` Data, the whole content will be encrypted with AES.
   The AES key is the shared secret negotiated from the ECDH in `NEW` Interest and Data exchange.
 
-  After receiving the `CHALLENGE` Interest packet for the first time, the issuer is supposed to perform specified challenge to verify the requester's legality.
+  After receiving the `CHALLENGE` Interest packet for the first time, the issuer is supposed to perform the specified challenge to verify the requester's legality.
 
   One or more `CHALLENGE` Interest and Data exchange can be performed in order to finish the challenge.
 
@@ -408,7 +408,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   After that, the requester can send `DOWNLOAD` Interest to fetch the issued certificate back.
 
   The `remaining-tries` and `remaining-time` attributes are used to ensure the freshness of the challenge.
-  The value of the two attributes are supposed to be defined by the specific challenge implementation.
+  The value of the two attributes is supposed to be defined by the specific challenge implementation.
 
 #### 2.3.4 DOWNLOAD Interest and Replied Data
 
@@ -436,15 +436,19 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
 ### 2.4 AES-Encrypted TLV Format
 
-In the above mentioned NDNCERT cert application/issuance packet exchange process, the JSON file used after the `NEW` step are all encrypted with AES.
-NDNCERT takes the similar format used by [Named-based Access Control (NAC)](https://github/zhiyi-zhang/nac) and [Named-based Access Control with Attribute-based Encryption (NAC-ABE)](https://github/zhiyi-zhang/nac-abe).
+In the above mentioned NDNCERT cert application/issuance packet exchange process, the JSON files used after the `NEW` step are all encrypted with AES.
+NDNCERT takes a similar format used by [Named-based Access Control (NAC)](https://github.com/Zhiyi-Zhang/NAC) and [Named-based Access Control with Attribute-based Encryption (NAC-ABE)](https://github.com/Zhiyi-Zhang/NAC-ABE).
 
 ```
-EncryptedPayload = ENCRYPTED_PAYLOAD (T) length (L)
+EncryptedPayload = ENCRYPTED_PAYLOAD_TYPE (T) length (L)
                    Bytes+ (V)
 
-InitialVector = INITIAL_VECTOR (T) length (L)
+InitialVector = INITIAL_VECTOR_TYPE (T) length (L)
                    Bytes+ (V)
+
+Type Number Assignment:
+ENCRYPTED_PAYLOAD_TYPE 602
+INITIAL_VECTOR_TYPE 605
 ```
 The above two TLV blocks should be embedded into Interest Parameters element and the Data Content element when used.
 
@@ -470,12 +474,12 @@ In cases when a certificate owner
 
   * no longer uses the certificate,
   * wants to change the detail of its certificate,
-  * found its private key being compromised,
+  * found its private key was compromised,
 
 the certificate owner should use certificate revocation protocol to revoke its certificate from the certificate issuer,
 
 In NDNCERT, a certificate owner can use `REVOKE` Interest packet to revoke its certificate.
-After receiving the `REVOKE` Interest, the issuer of the certificate will perform a challenge on the certificate owner to ensure that the requester has authority to revoke the certificate.
+After receiving the `REVOKE` Interest, the issuer of the certificate will perform a challenge on the certificate owner to ensure that the requester has the authority to revoke the certificate.
 
 As shown in the figure, the certificate revocation protocol in NDNCERT is like:
 
@@ -487,9 +491,9 @@ As shown in the figure, the certificate revocation protocol in NDNCERT is like:
   * **`CHALLENGE` Interest to Select and Finish the Challenge**
 
     The certificate requester then selects one challenge and send a `CHALLENGE` Interest to notice the issuer which challenge has been selected.
-    After receiving the first `CHALLENGE` Interest, the issuer will perform the challenge for requester.
+    After receiving the first `CHALLENGE` Interest, the issuer will perform the challenge for the requester.
 
-    During the process or after finishing the selected challenge, the request would send more `CHALLENGE` Interests to pass required information to the issuer and finish the identity verification.
+    During the process or after finishing the selected challenge, the request would send more `CHALLENGE` Interests to pass the required information to the issuer and finish the identity verification.
     Once the challenge result is approved by the issuer, the issuer will revoke the certificate.
 
 
@@ -503,7 +507,7 @@ As shown in the figure, the certificate revocation protocol in NDNCERT is like:
             |               Data                |
             | <-------------------------------- |
             |                                   |
-          select challenge                            |
+     select challenge                           |
             |            CHALLENGE              |
             | --------------------------------> |
             |                                   |
@@ -523,7 +527,7 @@ Requester sends more CHALLENGE to finish challenge if needed.
 
 ### 4.2 Revocation Status Query
 
-Trusting signatured signed by a revoked certificate will cause severe security problems.
+Trusting signature signed by a revoked certificate will cause severe security problems.
 To prevent users from accepting revoked certificates, NDNCERT provides different methods of revocation status query for different scenarios.
 
 #### 4.2.1 Passive Certificate Revocation / No Revocation
@@ -537,14 +541,14 @@ This method requires certificate revocation operations.
 When a certificate owner successfully revokes a certificate, the issuer will issue a certificate revocation announcement following the pre-defined naming convention in NDNCERT: the revocation announcement is a Data packet with Data name: `/<NDN Certificate Name>/REVOKE`.
 By querying the announcement, a user can learn whether a certificate has been revoked or not.
 
-With revocation announcement query, a issuer or the revocation requester should make the revocation announcement as available as possible.
+With revocation announcement query, an issuer or the revocation requester should make the revocation announcement as available as possible.
 For example, the announcement can be replicated in many different repositories or stored in a distributed ledger system (e.g., a blockchain-based ledger).
 
 This method does not require the issuer to be online when users want to check the revocation status but this method is considered to be best-effort only since this method subjects to the availability of the announcement Data.
 
 #### 4.2.3 Time-stamped Certificate Status Query
 
-This method mimics the OCSP Stapling extension of TLS Certificate Status Request and realize the notion of stapling in a named-data style.
+This method mimics the OCSP Stapling extension of TLS Certificate Status Request and realizes the notion of stapling in a named-data style.
 This method requires the issuer or a separate process/thread to be online regularly (e.g., every one hour, every day, etc.) and issue the certificate status Data packet for all the unrevoked certificates.
 A certificate status Data serves as a guarantee that a certificate is still valid in the defined time period (e.g., from the current time to the next issuer's online time).
 
@@ -608,15 +612,15 @@ For a producer to offer better consumer experience, a producer can obtain the ce
 
     * Customized public parameters can be placed into issuer's configuration.
       The information is obtained by the issuer with `PROBE` Interest `/<CA-Prefix>/CA/PROBE/INFO` or `/ndn/CA/PROBE/INFO` if enabled.
-      In cold start scenarios, the requester cannot verify the issuer's configuration, but this will not damage because when performing double-direction challenge, if the issuer cannot prove its identity, the requester will abandon all the state related to this application.
+      In cold start scenarios, the requester cannot verify the issuer's configuration, but this will not damage because when performing a double-direction challenge, if the issuer cannot prove its identity, the requester will abandon all the state related to this application.
 
   The `ECDH_Requester_PubKey` and the `ECDH_Issuer_PubKey` are BASE64-encoded ECDH compressed public key bits.
   The default length of ECDH public key bits is defined per the ECDH public parameters.
 
   After ECDH process, both the requester and the issuer get a shared secret (256 bits using ECDH NIST p-256).
-  A Key Derivation Function (KDF) will be applied on the shared secret for better security.
+  A Key Derivation Function (KDF) will be applied to the shared secret for better security.
   In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 128-bit AES key from the shared secret from ECDH.
-  The HKDF function will be invoked on the shared secret and also a salt.
+  The HKDF function will be invoked on the shared secret and also salt.
   In HKDF, the salt value should be the "salt" value in the JSON file of the `REVOKE` Data.
 
 <a name="4-4"></a>
