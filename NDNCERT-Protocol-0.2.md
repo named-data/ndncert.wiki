@@ -153,11 +153,14 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 - **Interest Format**
 
   ```
-  Name: /<CA-Prefix>/CA/PROBE/[ParametersSha256DigestComponent|INFO]
-  Parameters: Info for sub-namespace assignment
+  Name: /<CA-Prefix>/CA/_PROBE/[ParametersSha256DigestComponent|INFO]
+  Parameters: JSON File
   Signature: Not required
   Must Be Fresh: True
   ```
+
+  JSON format: The format depends on the `probe` of the configuration file.
+  As an example, if we have `"probe":"email:full-name"`, then the JSON file carried in the PROBE Interest will contains two attributes: email and full-name.
 
 - **Data Format**
 
@@ -199,37 +202,43 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
 - **Examples of `PROBE` Interest and Data Exchange**
 
-  * Issuer `/ndn/edu/ucla` requires user to use email address for sub-name assignment
+  * Issuer `/ndn/edu/ucla` requires user to use email address for sub-name assignment. Such requirement is enforced by having a `"probe":"email"` in CA and Client's configuration files.
 
     ```
     Interest:
-    Name: /ndn/edu/ucla/CA/PROBE/9A39DC3...
-    Parameters: "zhiyi@cs.ucla.edu"
+    Name: /ndn/edu/ucla/CA/_PROBE/9A39DC3...
+    Parameters:
+    {
+      "email":"zhiyi@cs.ucla.edu"
+    }
 
     Data:
-    Name: /ndn/edu/ucla/CA/PROBE/9A39DC3...
+    Name: /ndn/edu/ucla/CA/_PROBE/9A39DC3...
     Content:
     {
-    "name": "/ndn/edu/ucla/zhiyi"
+      "name": "/ndn/edu/ucla/zhiyi"
+      "email": "zhiyi@cs.ucla.edu"
     }
+    Signature
     ```
 
-  * The requester sends `/ndn/PROBE/INFO`
+  * The requester sends `/ndn/_PROBE/INFO`
 
     ```
     Interest:
-    Name: /ndn/CA/PROBE/INFO
+    Name: /ndn/CA/_PROBE/INFO
 
     Data:
-    Name: /ndn/CA/PROBE/INFO
+    Name: /ndn/CA/_PROBE/INFO
     Content:
     {
-    "ca-config": {
-      "ca-prefix": "/zhiyi-home/controller/CA"
-      "probe": "false"
-      "certificate": "Bv0CJAcsCANuZG4IBXNpd..."
+      "ca-config": {
+        "ca-prefix": "/zhiyi-home/controller"
+        "probe": "email"
+        "certificate": "Bv0CJAcsCANuZG4IBXNpd..."
+      }
     }
-    }
+    Signature
     ```
 
 #### 2.3.2 `NEW` Interest and Replied Data
@@ -238,8 +247,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   ```
   Name: /<CA-prefix>/CA/NEW/[SignedInterestParameters_Digest]
-  SignedInterestParameters:
-    Parameters: JSON File
+  Parameters: JSON File
   InterestSignatureValue: Signed by the private key associated with the public key in the cert
   Must Be Fresh: True
   ```
@@ -248,11 +256,14 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
     * "ecdh-pub": ECDH_Requester_PubKey: the requester's public key used for Elliptic-Curve Diffie-Hellman key agreement.
     * "cert-request": Certificate Request (Self-signed Certificate).
+    * "probe-token": the PROBE Data packet replied in the previous PROBE step. This field only appears when `probe` is not empty in the configuration file.
 
   Interest Verification Process:
 
     * The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/).
     * The signature value can be verified by the public key obtained in the certificate request.
+    * The cert request must be a valid self-signed certificate
+    * The probe token must be a valid Data packet signed by the CA.
 
       Notice that using the public key extracted from Interest Parameters to verify the Interest signature does not provide any real authenticity and integrity until the requester finishes the challenge.
 
@@ -312,14 +323,18 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
 - **Examples of `NEW` Interest and Data Exchange**
 
-  * Example 1
+  * Example 1. If the configuration's "probe" is not empty. The NEW Interest must carry a probe token, which is literally the PROBE Data packet.
 
     ```
     Interest:
     Name: /ndn/edu/ucla/CA/NEW/06a49.../9DC3HZ...
-    SignedInterestParameters:
-      Parameters: Bv0C7wcuCANuZG4IA...
-    InterestSignatureValue: ...
+    Parameters:
+    {
+      "ecdh-pub": "9ik30...",
+      "cert-request": "...",
+      "probe-token": "..."
+    }
+    Signature
 
     Data:
     Name: /ndn/edu/ucla/CA/NEW/06a49.../9DC3HZ...
@@ -340,6 +355,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
       }
     ]
     }
+    Signature
     ```
 
 #### 2.3.3 CHALLENGE Interest and Replied Data
