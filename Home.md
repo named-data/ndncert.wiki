@@ -1,22 +1,24 @@
 Contents
 ========
 
-Instructions
-* [[NDNCERT Instructions]]
+NDNCERT Protocol:
+* [[NDNCERT Protocol 0.2]]
+* [[NDNCERT Protocol 0.1]] (outdated)
 
 Protocols:
-* [[NDN Certificate Management Protocol]]
-* [[Intra Node Design]]
-* [[List Function]]
+* [[NDNCERT Intra Node]] (outdated)
+* [[NDNCERT List Function]] (outdated)
 
 Challenges:
-* [[Cert Renewal]]
-* [[Email Challenge]]
-* [[PIN Code Challenge]]
+* [[NDNCERT Challenge Email]] (outdated)
+* [[NDNCERT Challenge PIN]] (outdated)
 
-Configuration
-* [[Ca Configuration Sample]]
-* [[Client Configuration Sample]]
+Configuration:
+* [[NDNCERT Ca Configuration]]
+* [[NDNCERT Client Configuration]]
 
-Deployment
-* [[Deploy Email Challenge]]
+Instructions:
+* [[NDNCERT Instructions]] (outdated)
+* [[NDNCERT CA Instructions]] (outdated)
+* [[NDNCERT Deploy Email Challenge]] (outdated)
+

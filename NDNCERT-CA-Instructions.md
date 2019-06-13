@@ -1,4 +1,4 @@
-NDNCERT CA Manual
+NDNCERT CA Manual  (Outdated)
 =================
 
 This manual shows how to setup certificate authority using NDNCERT.

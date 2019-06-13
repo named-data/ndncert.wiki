@@ -1,4 +1,4 @@
-NDNCERT LIST Funciton
+NDNCERT LIST Funciton  (Outdated)
 =====================
 
 NDNCERT list function aims to enable requesters send LIST interest to get all available CA information

@@ -1,5 +1,4 @@
-Two simple steps and Get your NDN Identity and Become a namespace owner
-=======================================================================
+# Two simple steps and Get your NDN Identity and Become a namespace owner (Outdated)
 
 Prerequisite
 ------------

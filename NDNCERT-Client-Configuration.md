@@ -1,16 +1,17 @@
-Client Configuration Sample
-===========================
+# NDNCERT Client Configuration
 
 Client configuration, which contains a set of Certificate Authority (CA) information, is designed to be used for requesters to remember trusted CAs.
 Client configuration contains a list of CA information; for each CA entry, it contains:
 
   * ca-prefix: CA name prefix
   * ca-info: A readable name with a brief introduction of CA
-  * probe: Whether CA requires a _PROBE for name assignment ahead of certificate request. If need, this field would contain a readable instruction what should be used as a _PROBE parameter.
+  * probe: If a CA requires a PROBE before the cert application, this field would contain a list of JSON attributes what should be used as a _PROBE parameter.
   * target-list: A readable instruction for requester to learn how to trigger a LIST request with some additional information so that the requester will later get a recommended CA back.
 
+Importantly, a client's configuration decides which CA is trustworthy, and thus the configuration **MUST** not contain any untrusted CA's information.
+A best practice is to obtain CA's information in a trusted, out-of-band manner, e.g., copy it from your employer's administration office.
 
-A client configuration sample:
+A client configuration example:
 ```
 {
   "ca-list":

@@ -1,5 +1,4 @@
-NDNCERT Intra-node Design
-=========================
+# NDNCERT Intra-node Design (Outdated)
 
 Overview
 --------

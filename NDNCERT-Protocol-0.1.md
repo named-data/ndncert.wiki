@@ -1,5 +1,4 @@
-NDN Certificate Management Protocol (NDNCERT)
-=============================================
+# NDN Certificate Management Protocol (NDNCERT) v0.1 (Outdated)
 
 NDN certificate management protocol (NDNCERT) enables automatic certificate management in
 NDN. In Named Data Networking (NDN), every entity should have corresponding identity

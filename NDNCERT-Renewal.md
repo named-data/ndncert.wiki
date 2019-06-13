@@ -1,5 +1,4 @@
-NDNCERT Renewal Challenge
-=========================
+# NDNCERT Certificate Renewal Protocol (Outdated)
 
 Protocol Overview
 =================

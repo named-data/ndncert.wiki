@@ -1,4 +1,4 @@
-Instructions to deploy email challenge
+Instructions to deploy email challenge (Outdated)
 ======================================
 
 * Configure the ndncert email configuration
