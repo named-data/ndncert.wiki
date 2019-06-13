@@ -1,6 +1,3 @@
-Contents
-========
-
 NDNCERT Protocol:
 * [[NDNCERT Protocol 0.2]]
 * [[NDNCERT Protocol 0.1]] (outdated)
