@@ -257,6 +257,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
     * "ecdh-pub": ECDH_Requester_PubKey: the requester's public key used for Elliptic-Curve Diffie-Hellman key agreement.
     * "cert-request": Certificate Request (Self-signed Certificate).
     * "probe-token": the PROBE Data packet replied in the previous PROBE step. This field only appears when `probe` is not empty in the configuration file.
+    The token helps to ensure that a client has already performed the PROBE step before the NEW step, helping CA to determine whether a client actually uses the identity name, and whether the information provided in the PROBE is actually used in later verifications (for example, the email address provided in PROBE should be the same as the one used in Email challenge).
 
   Interest Verification Process:
 

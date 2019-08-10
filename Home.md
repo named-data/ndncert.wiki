@@ -7,8 +7,8 @@ Protocols:
 * [[NDNCERT List Function]] (outdated)
 
 Challenges:
-* [[NDNCERT Challenge Email]] (outdated)
-* [[NDNCERT Challenge PIN]] (outdated)
+* [[NDNCERT Challenge Email]]
+* [[NDNCERT Challenge PIN]]
 
 Configuration:
 * [[NDNCERT Ca Configuration]]
