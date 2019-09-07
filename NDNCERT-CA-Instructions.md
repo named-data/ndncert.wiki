@@ -14,7 +14,10 @@ Contents:
 
 Prerequisites
 -------------
-* Your personal certificate /example/KEY/xxxxx/xxx/xxx
+* Your personal certificate /example/KEY/xxxxx/xxx/xxx has been installed in local NDN key chain. To verify this, you can run the following command.
+```
+ndnsec-ls-identity [-c] [-k]
+```
 * If you want CA to publish certificate to local repo, have repo-ng running with TCP bulk insertion enabled
 * If you want to use email as out-of-band identity challenge, have SMTP service running (which could either be running locally or remotely, e.g., [Sparkpost](https://www.sparkpost.com) or other equivalent services)
 
@@ -27,7 +30,7 @@ Open ndncert NDN CA config file and edit it as:
   "ca-list":
   [
     {
-        "ca-prefix": "/prefix",
+        "ca-prefix": "/example",
         "issuing-freshness": "720",
         "validity-period": "360",
         "ca-info": "My Personal CA",
@@ -47,7 +50,7 @@ ndncert-ca-server -c ndn.ca.conf
 ```
 
 This will start a NDNCERT daemon.
-The CA verifies a requestor by PIN code and issues certificates under the prefix `/prefix`.
+The CA verifies a requester by PIN code and issues certificates under the prefix `/example`.
 The maximum validity period that allowed is `360` days.
 
 
@@ -100,18 +103,15 @@ To check the current status of your running CA, use the command 'ndncert-ca-stat
 
 ```
 -> ndncert-ca-status
-Request ID: 7606930243737969087	Current Status: need-code
-Applying CA: /ndn
-Applying for key: /ndn/Arizona/KEY/%8E%28%93%DA%99%7C%F0%E1
+Request ID: 14655026199427305778	Current Status: 1
+Applying CA: /example
+Applying for key: /example/12239289238589930647/KEY/%08B%92D%01%CB%09%93/cert-request/%FD%00%00%01lw%BC%933
+Challenge remaining tries: 3
 Challenge Secret: {
-    "code-timepoint": "20180202T011527.670291",
-    "code": "880713",
-    "attempt-times": "3"
+    "pin-code": "876461"
 }
 ```
-
-As shown, there is a pending request applying for key `/ndn/Arizona/KEY/%8E%28%93%DA%99%7C%F0%E1`. The secret code for the request is `880713`.
-CA operator should only give out the number to the requester if you trust the requester.
+CA operator should only give out challenge secret to the requester if you can verify the identify of the requester.
 
 Multiple CAs running on same device
 -----------------------------------
