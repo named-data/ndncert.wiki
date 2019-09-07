@@ -15,7 +15,7 @@ Configuration:
 * [[NDNCERT Client Configuration]]
 
 Instructions:
-* [[NDNCERT Instructions]] (outdated)
-* [[NDNCERT CA Instructions]] (outdated)
+* [[NDNCERT Instructions]]
+* [[NDNCERT CA Instructions]]
 * [[NDNCERT Deploy Email Challenge]] (outdated)
 

@@ -1,24 +1,22 @@
-NDNCERT CA Manual  (Outdated)
+NDNCERT CA Manual
 =================
 
 This manual shows how to setup certificate authority using NDNCERT.
-We take NDN Testbed CA and its child CA, ucla CA, as an example.
+We take a personal CA as an example.
 
 Contents:
 * Prerequisites
-* Setup NDN Testbed CA
-* Setup UCLA CA
-* Publish issued certificate to repo-ng
+* Setup the CA
+* Publish issued certificate to NDN Repo
 * Add email as an out-of-band identity challenge
 * Checking status of your running CAs
 * Multiple CAs running on same device
 
 Prerequisites
 -------------
-* NDN testbed certificate /ndn/KEY/xxxxx/xxx/xxx
-* ucla certificate /ndn/edu/ucla/KEY/xxxxx/xxx/xxx (signed by NDN testbed certificate)
+* Your personal certificate /example/KEY/xxxxx/xxx/xxx
 * If you want CA to publish certificate to local repo, have repo-ng running with TCP bulk insertion enabled
-* If you want to use email as out-of-band identity challenge, have smtp service running
+* If you want to use email as out-of-band identity challenge, have SMTP service running (which could either be running locally or remotely, e.g., [Sparkpost](https://www.sparkpost.com) or other equivalent services)
 
 Setup NDN Testbed CA
 ---------------------
@@ -29,19 +27,10 @@ Open ndncert NDN CA config file and edit it as:
   "ca-list":
   [
     {
-        "ca-prefix": "/ndn",
+        "ca-prefix": "/prefix",
         "issuing-freshness": "720",
         "validity-period": "360",
-        "ca-info": "NDN Testbed CA",
-
-        "probe": "Use the university/organization name as input",
-
-        "targeted-list": "Use your email address (edu preferred) as input",
-        "related-ca-list":
-        [
-          { "ca-prefix": "/ndn/edu/ucla" },
-        ],
-
+        "ca-info": "My Personal CA",
         "supported-challenges":
         [
             { "type": "PIN" }
@@ -54,39 +43,13 @@ Open ndncert NDN CA config file and edit it as:
 Then run ndn testbed CA by the following command in terminal:
 
 ```
-ndncert-ca-server -f ndn.ca.conf
+ndncert-ca-server -c ndn.ca.conf
 ```
 
+This will start a NDNCERT daemon.
+The CA verifies a requestor by PIN code and issues certificates under the prefix `/prefix`.
+The maximum validity period that allowed is `360` days.
 
-Setup UCLA CA
----------------------
-Open ndncert UCLA CA config file and edit it as:
-
-```
-// ucla.ca.conf
-{
-  "ca-list":
-  [
-    {
-        "ca-prefix": "/ndn/edu/ucla",
-        "issuing-freshness": "720",
-        "validity-period": "360",
-        "ca-info": "UCLA CA",
-        "probe": "use your edu address as probe information",
-        "supported-challenges":
-        [
-            { "type": "PIN" }
-        ]
-    }
-  ]
-}
-```
-
-Then run NDNCERT CA:
-
-```
-ndncert-ca-server -f ucla.ca.conf
-```
 
 Publish issued certificate to repo-ng
 -------------------------------------
@@ -114,11 +77,10 @@ To add email as a out-of-band challenge, edit the `supported-challenges` field i
   "ca-list":
   [
     {
-        "ca-prefix": "/ndn/edu/ucla",
+        "ca-prefix": "/prefix",
         "issuing-freshness": "720",
         "validity-period": "360",
-        "ca-info": "UCLA CA",
-        "probe": "use your edu address as probe information",
+        "ca-info": "My Personal CA",
         "supported-challenges":
         [
             { "type": "PIN" },
@@ -154,40 +116,4 @@ CA operator should only give out the number to the requester if you trust the re
 Multiple CAs running on same device
 -----------------------------------
 
-If you want to run multiple CAs on same device, you can just put multiple CA config into one config file and run one NDNCERT CA instance.
-As an example, to run CA `/ndn` and CA `/zhiyi` as one CA instance, edit the config file like this:
-
-```
-{
-  "ca-list":
-  [
-    {
-        "ca-prefix": "/ndn",
-        "issuing-freshness": "720",
-        "validity-period": "360",
-        "probe": "Use the university/organization name as input",
-        "ca-info": "NDN Testbed CA",
-        "targeted-list": "Use your email address (edu preferred) as input",
-        "related-ca-list":
-        [
-          { "ca-prefix": "/ndn/edu/arizona" },
-          { "ca-prefix": "/ndn/edu/memphis" }
-        ],
-        "supported-challenges":
-        [
-            { "type": "PIN" }
-        ]
-    },
-    {
-        "ca-prefix": "/zhiyi",
-        "issuing-freshness": "720",
-        "validity-period": "360",
-        "supported-challenges":
-        [
-            { "type": "PIN" },
-            { "type": "Email" }
-        ]
-    }
-  ]
-}
-```
+If you want to run multiple CAs on same device, you can just create multiple CA configs and run NDNCERT CA with different `-c` arguments.

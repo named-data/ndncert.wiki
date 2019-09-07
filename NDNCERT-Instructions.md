@@ -1,4 +1,6 @@
-# Two simple steps and Get your NDN Identity and Become a namespace owner (Outdated)
+# NDNCERT Instructions
+
+Two simple steps to get yourself an NDN Identity (represented by an NDN certificate) and become a namespace owner (by running a CA that can issue certificates to your trusted entities, e.g., your cell phone).
 
 Prerequisite
 ------------
@@ -18,65 +20,12 @@ If this is the first time you run the tool, there supposed to be one item listed
 Index      CA Namespace 	 CA Intro            Allow sub-namespace redirection
   0	       /ndn/CA	       NDN Testbed CA      Yes
 ```
-Then type in the index number, which is `0` here.
-
-Then you will get a prompt like:
-```
-You want a namespace with prefix (A) /ndn or (B) a sub-namespace of /ndn?
-```
-If you are not an authorized organization, unfortunately you cannot directly get a namespace like `/ndn/example`.
-Therefore you should type `B`, and get a list of available sub-namespaces.
-```
-Index      CA Namespace 	     CA Intro            Allow sub-namespace redirection
-  0	       /ndn/CA	           NDN Testbed CA       Yes
-  1        /ndn/edu/ucla/CA     ...                 No
-  2        /ndn/edu/memphis/CA  ...                 No
-  3        /ndn/edu/arizona/CA  ...                 No
-```
-
-Assume you are from UCLA (i.e. you have a email whose address ended with ucla.edu), you then select index `1`.
-Then you got a prompt.
-```
-Please input your ucla email address to get an unauthorized name.
-```
-Then you type in `example@cs.ucla.edu`.
-You may got a further prompt.
-```
-You got an unauthorized name /ndn/edu/ucla/cs/example, to authorize your identity, please select one challenge from the list.
-
-    Email   PIN
-```
-Given it's complicated to contact the UCLA ndn operator and get the PIN code, you'd better choose Email challenge.
-Then you are required to input your email address and then supposed to receive an email.
-The last step is to input the code copied from the email and finish the process.
-
-After that, follow the instruction on the output and you can get a certificate issued from NDN testbed CA.
+Simply input the CA from which that you want to apply a certificate or otherwise type in `NONE` if you want to apply a certificate from a CA that has not been trusted by your device.
+After that, follow the prompts, finish the identity verification challenge, and finish the application process.
+If the application succeeds, the certificate will be automatically installed into your local NDN key chain.
 
 Step 2: Become a CA on your own namespace
 -----------------------------------------
-Want to become a CA for the namespace you just obtained? 
-You just need to edit the NDNCERT configuration file.
-
-
-Suppose you just got a certificate for identity `/ndn/edu/ucla/zhiyi`, use the following text to replace the sample configuration in your configuration file `ca.conf`.
-```
-{
-  "ca-list":
-  [
-    {
-        "ca-prefix": "/ndn/edu/ucla/zhiyi",
-        "issuing-freshness": "720",
-        "validity-period": "360",
-        "supported-challenges":
-        [
-            { "type": "PIN" }
-        ]
-    }
-  ]
-}
-```
-Then simply by running the following command line tool, you become a CA for the namespace `/ndn/edu/ucla/zhiyi`
-```
-ndncert-ca-server
-```
+Want to become a CA for the namespace you just obtained?
+You just need to edit the NDNCERT configuration file and run NDNCERT CA daemon following the instructions in [[NDNCERT-CA-Instructions]]
 
