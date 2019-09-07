@@ -11,6 +11,7 @@ Contents:
 * Add email as an out-of-band identity challenge
 * Checking status of your running CAs
 * Multiple CAs running on same device
+* Derive Client configuration from CA configuration
 
 Prerequisites
 -------------
@@ -117,3 +118,39 @@ Multiple CAs running on same device
 -----------------------------------
 
 If you want to run multiple CAs on same device, you can just create multiple CA configs and run NDNCERT CA with different `-c` arguments.
+
+
+Derive Client configuration from CA configuration
+-------------------------------------------------
+To get client configuration from the CA, there are two options.
+
+### option 1
+
+First, the CA operator can manually create a client configuration.
+To do so, follow the Client configuration format as described in [[NDNCERT-Client-Configuration]] and fulfill each attribute in the client configuration:
+
+* ca-prefix: same as CA config's ca-prefix
+* ca-info: same as CA config's ca-info
+* probe: same as CA config's probe
+* certificate: A base64-format NDN certificate. To get the certificate, the CA operator can run the following command and dump the certificate.
+```
+ndnsec-dump-certificate [certificate-name]
+```
+The certificate name should be CA's identity's default Key's default certificate.
+To obtain the certificate name, one can run:
+```
+ndnsec-ls-identity -c
+```
+
+### option 2
+
+A second option is to send CA an Interest with name `/ca/prefix/CA/_PROBE/INFO`.
+To do so, a client can run the NDNCERT client and type in `NONE` in the CA selection step and then input the target CA prefix manually.
+After that, the Client Command Line tool will prompt:
+```
+Will install new trust anchor, please double check the identity info:
+This trust anchor packet is signed by [key-name]
+The signing certificate is [certificate bytes]
+Do you trust the information? Type in YES or NO
+```
+The client should **strictly** verify the certificate bytes (e.g., through out-of-band means) before type in `YES`.
