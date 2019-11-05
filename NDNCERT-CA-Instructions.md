@@ -28,19 +28,14 @@ Open ndncert NDN CA config file and edit it as:
 ```
 // ndn.ca.conf
 {
-  "ca-list":
-  [
-    {
-        "ca-prefix": "/example",
-        "issuing-freshness": "720",
-        "validity-period": "360",
-        "ca-info": "My Personal CA",
-        "supported-challenges":
-        [
-            { "type": "PIN" }
-        ]
-    }
-  ]
+    "ca-prefix": "/example",
+    "issuing-freshness": "720",
+    "validity-period": "360",
+    "ca-info": "My Personal CA",
+    "supported-challenges":
+    [
+        { "type": "PIN" }
+    ]
 }
 ```
 
@@ -78,20 +73,15 @@ To add email as a out-of-band challenge, edit the `supported-challenges` field i
 ```
 // ucla.ca.conf
 {
-  "ca-list":
-  [
-    {
-        "ca-prefix": "/prefix",
-        "issuing-freshness": "720",
-        "validity-period": "360",
-        "ca-info": "My Personal CA",
-        "supported-challenges":
-        [
-            { "type": "PIN" },
-            { "type": "Email" }
-        ]
-    }
-  ]
+    "ca-prefix": "/prefix",
+    "issuing-freshness": "720",
+    "validity-period": "360",
+    "ca-info": "My Personal CA",
+    "supported-challenges":
+    [
+      { "type": "PIN" },
+      { "type": "Email" }
+    ]
 }
 ```
 
