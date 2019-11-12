@@ -232,11 +232,9 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
     Name: /ndn/CA/_PROBE/INFO
     Content:
     {
-      "ca-config": {
-        "ca-prefix": "/zhiyi-home/controller"
-        "probe": "email"
-        "certificate": "Bv0CJAcsCANuZG4IBXNpd..."
-      }
+      "ca-prefix": "/zhiyi-home/controller"
+      "probe": "email"
+      "certificate": "Bv0CJAcsCANuZG4IBXNpd..."
     }
     Signature
     ```
