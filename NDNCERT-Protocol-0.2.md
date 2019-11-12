@@ -154,19 +154,19 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   ```
   Name: /<CA-Prefix>/CA/_PROBE/[ParametersSha256DigestComponent|INFO]
-  Parameters: JSON File
+  Parameters: JSON text
   Signature: Not required
   Must Be Fresh: True
   ```
 
   JSON format: The format depends on the `probe` of the configuration file.
-  As an example, if we have `"probe":"email:full-name"`, then the JSON file carried in the PROBE Interest will contains two attributes: email and full-name.
+  As an example, if we have `"probe":"email:full-name"`, then the JSON text carried in the PROBE Interest will contains two attributes: email and full-name.
 
 - **Data Format**
 
   ```
   Name: Same as PROBE Interest Name
-  Content: JSON File
+  Content: JSON text
   Signature: Signed by CA's identity key
   ```
   JSON format:
@@ -245,7 +245,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   ```
   Name: /<CA-prefix>/CA/NEW/[SignedInterestParameters_Digest]
-  Parameters: JSON File
+  Parameters: JSON text
   InterestSignatureValue: Signed by the private key associated with the public key in the cert
   Must Be Fresh: True
   ```
@@ -270,7 +270,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   ```
   Name: Same as NEW Interest Name
-  Content: JSON File
+  Content: JSON text
   Signature: Signed by CA's identity key
   ```
 
@@ -318,7 +318,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   A Key Derivation Function (KDF) will be applied on the shared secret for better security.
   In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 128-bit AES key from the shared secret from ECDH.
   The HKDF function will be invoked on the shared secret and also a salt.
-  In HKDF, the salt value should be the "salt" value in the JSON file of the `NEW` Data.
+  In HKDF, the salt value should be the "salt" value in the JSON text of the `NEW` Data.
 
 - **Examples of `NEW` Interest and Data Exchange**
 
@@ -364,7 +364,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   ```
   Name: /<CA-prefix>/CA/CHALLENGE/[Request_ID]/[SignedInterestParameters_Digest]
   SignedInterestParameters:
-    Parameters: AES(JSON File)
+    Parameters: AES(JSON text)
   InterestSignatureValue: Signed by the private key paired with the public key in Certificate Request
   Must Be Fresh: True
   ```
@@ -376,7 +376,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   Interest Verification Process:
 
-    * The JSON file encrypted with AES can be successfully decrypted using the shared secret obtained in the ECDH.
+    * The JSON text encrypted with AES can be successfully decrypted using the shared secret obtained in the ECDH.
     * The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/).
     * The signature value can be verified by the public key obtained in `NEW` Interest's Interest Parameters.
 
@@ -384,7 +384,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   ```
   Name: Same as CHALLENGE Interest Name
-  Content: AES(JSON File)
+  Content: AES(JSON text)
   Signature: Signed by CA's identity key
   ```
 
@@ -405,7 +405,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   Data Verification Process
 
-    * The JSON file encrypted with AES can be successfully decrypted using the shared secret obtained in the ECDH.
+    * The JSON text encrypted with AES can be successfully decrypted using the shared secret obtained in the ECDH.
     * The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
     * The signature value must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
 
@@ -451,7 +451,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
 ### 2.4 AES-Encrypted TLV Format
 
-In the above mentioned NDNCERT cert application/issuance packet exchange process, the JSON files used after the `NEW` step are all encrypted with AES.
+In the above mentioned NDNCERT cert application/issuance packet exchange process, the JSON texts used after the `NEW` step are all encrypted with AES.
 NDNCERT takes a similar format used by [Named-based Access Control (NAC)](https://github.com/Zhiyi-Zhang/NAC) and [Named-based Access Control with Attribute-based Encryption (NAC-ABE)](https://github.com/Zhiyi-Zhang/NAC-ABE).
 
 ```
@@ -579,7 +579,7 @@ For a producer to offer better consumer experience, a producer can obtain the ce
 
   ```
   Name: /<CA-Prefix>/CA/REVOKE/[ParametersSha256DigestComponent]
-  Parameters: JSON File
+  Parameters: JSON text
   Signature: Not required
   Must Be Fresh: True
   ```
@@ -593,7 +593,7 @@ For a producer to offer better consumer experience, a producer can obtain the ce
 
   ```
   Name: Same as REVOKE Interest Name
-  Content: JSON File
+  Content: JSON text
   Signature: Signed by CA's identity key
   ```
   JSON format:
@@ -636,7 +636,7 @@ For a producer to offer better consumer experience, a producer can obtain the ce
   A Key Derivation Function (KDF) will be applied to the shared secret for better security.
   In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 128-bit AES key from the shared secret from ECDH.
   The HKDF function will be invoked on the shared secret and also salt.
-  In HKDF, the salt value should be the "salt" value in the JSON file of the `REVOKE` Data.
+  In HKDF, the salt value should be the "salt" value in the JSON text of the `REVOKE` Data.
 
 <a name="4-4"></a>
 
@@ -655,7 +655,7 @@ For a producer to offer better consumer experience, a producer can obtain the ce
 
   ```
   Name: Same as REVOKE Interest Name
-  Content: JSON File
+  Content: JSON text
   Signature: Signed by CA's identity key
   ```
   JSON format:
@@ -680,7 +680,7 @@ For a producer to offer better consumer experience, a producer can obtain the ce
 
   ```
   Name: Same as REVOKE Interest Name
-  Content: JSON File
+  Content: JSON text
   Signature: Signed by CA's identity key
   ```
   JSON format:
