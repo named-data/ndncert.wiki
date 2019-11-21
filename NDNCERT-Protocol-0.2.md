@@ -319,7 +319,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   After ECDH process, both the requester and the issuer get a shared secret (256 bits using ECDH NIST p-256).
   A Key Derivation Function (KDF) will be applied on the shared secret for better security.
-  In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 128-bit AES key from the shared secret from ECDH.
+  In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 256-bit AES key from the shared secret from ECDH.
   The HKDF function will be invoked on the shared secret and also a salt.
   In HKDF, the salt value should be the "salt" value in the JSON text of the `NEW` Data.
 
@@ -367,7 +367,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   ```
   Name: /<CA-prefix>/CA/_CHALLENGE/[Request_ID]/[SignedInterestParameters_Digest]
   SignedInterestParameters:
-    Parameters: AES(JSON text)
+    Parameters: AES-CBC(JSON text)
   InterestSignatureValue: Signed by the private key paired with the public key in Certificate Request
   Must Be Fresh: True
   ```
@@ -379,7 +379,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   Interest Verification Process:
 
-    * The JSON text encrypted with AES can be successfully decrypted using the shared secret obtained in the ECDH.
+    * The JSON text encrypted with AES-CBC can be successfully decrypted using the shared secret obtained in the ECDH.
     * The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/). However, the format v0.3 is not fully supported by ndn-cxx. Therefore, the current implementation will follow the old format of signed Interest until format v0.3 is fully supported by ndn-cxx.
     * The signature value can be verified by the public key obtained in `NEW` Interest's Interest Parameters.
 
@@ -387,7 +387,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   ```
   Name: Same as CHALLENGE Interest Name
-  Content: AES(JSON text)
+  Content: AES-CBC(JSON text)
   Signature: Signed by CA's identity key
   ```
 
@@ -409,14 +409,14 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   Data Verification Process
 
-    * The JSON text encrypted with AES can be successfully decrypted using the shared secret obtained in the ECDH.
+    * The JSON text encrypted with AES CBC can be successfully decrypted using the shared secret obtained in the ECDH.
     * The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
     * The signature value must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
 
 - **Instructions**
 
-  In `CHALLENGE` Interest, the selected challenge name and the parameters provided by the requester will be encrypted with AES.
-  In `CHALLENGE` Data, the whole content will be encrypted with AES.
+  In `CHALLENGE` Interest, the selected challenge name and the parameters provided by the requester will be encrypted with AES CBC.
+  In `CHALLENGE` Data, the whole content will be encrypted with AES CBC.
   The AES key is the shared secret negotiated from the ECDH in `NEW` Interest and Data exchange.
 
   After receiving the `CHALLENGE` Interest packet for the first time, the issuer is supposed to perform the specified challenge to verify the requester's legality.
@@ -455,7 +455,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
 ### 2.4 AES-Encrypted TLV Format
 
-In the above mentioned NDNCERT cert application/issuance packet exchange process, the JSON texts used after the `NEW` step are all encrypted with AES.
+In the above mentioned NDNCERT cert application/issuance packet exchange process, the JSON texts used after the `NEW` step are all encrypted with AES CBC.
 NDNCERT takes a similar format used by [Named-based Access Control (NAC)](https://github.com/Zhiyi-Zhang/NAC) and [Named-based Access Control with Attribute-based Encryption (NAC-ABE)](https://github.com/Zhiyi-Zhang/NAC-ABE).
 
 ```
@@ -641,7 +641,7 @@ For a producer to offer better consumer experience, a producer can obtain the ce
 
   After ECDH process, both the requester and the issuer get a shared secret (256 bits using ECDH NIST p-256).
   A Key Derivation Function (KDF) will be applied to the shared secret for better security.
-  In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 128-bit AES key from the shared secret from ECDH.
+  In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 256-bit AES key from the shared secret from ECDH.
   The HKDF function will be invoked on the shared secret and also salt.
   In HKDF, the salt value should be the "salt" value in the JSON text of the `REVOKE` Data.
 
