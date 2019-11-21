@@ -322,6 +322,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 256-bit AES key from the shared secret from ECDH.
   The HKDF function will be invoked on the shared secret and also a salt.
   In HKDF, the salt value should be the "salt" value in the JSON text of the `NEW` Data.
+  The info bytes used in HKDF is `0xf0,0xf1,0xf2,0xf3,0xf4,0xf5,0xf6,0xf7,0xf8,0xf9`.
 
 - **Examples of `NEW` Interest and Data Exchange**
 
@@ -405,7 +406,6 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
     * "challenge-status": The challenge status code, specified by the selected challenge implementation.
     * "remaining-tries": The remaining times that the requester can send a challenge Interest. The decimal string of the number should be placed in the JSON text.
     * "remaining-time": The remaining time for the requester to finish the challenge. The decimal string of the number should be placed in the JSON text.
-    * "certificate-id": (appears only when STATUS_SUCCESS) The certificate id of the newly issued certificate.
 
   Data Verification Process
 
@@ -644,6 +644,7 @@ For a producer to offer better consumer experience, a producer can obtain the ce
   In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 256-bit AES key from the shared secret from ECDH.
   The HKDF function will be invoked on the shared secret and also salt.
   In HKDF, the salt value should be the "salt" value in the JSON text of the `REVOKE` Data.
+  The info bytes used in HKDF is `0xf0,0xf1,0xf2,0xf3,0xf4,0xf5,0xf6,0xf7,0xf8,0xf9`.
 
 <a name="4-4"></a>
 
