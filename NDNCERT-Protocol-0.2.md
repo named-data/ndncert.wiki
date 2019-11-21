@@ -244,7 +244,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 - **`NEW` Interest Format**
 
   ```
-  Name: /<CA-prefix>/CA/NEW/[SignedInterestParameters_Digest]
+  Name: /<CA-prefix>/CA/_NEW/[SignedInterestParameters_Digest]
   Parameters: JSON text
   InterestSignatureValue: Signed by the private key associated with the public key in the cert
   Must Be Fresh: True
@@ -259,7 +259,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   Interest Verification Process:
 
-    * The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/).
+    * The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/). However, the format v0.3 is not fully supported by ndn-cxx. Therefore, the current implementation will follow the old format of signed Interest until format v0.3 is fully supported by ndn-cxx.
     * The signature value can be verified by the public key obtained in the certificate request.
     * The cert request must be a valid self-signed certificate
     * The probe token must be a valid Data packet signed by the CA.
@@ -326,7 +326,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
     ```
     Interest:
-    Name: /ndn/edu/ucla/CA/NEW/06a49.../9DC3HZ...
+    Name: /ndn/edu/ucla/CA/_NEW/06a49.../9DC3HZ...
     Parameters:
     {
       "ecdh-pub": "9ik30...",
@@ -336,7 +336,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
     Signature
 
     Data:
-    Name: /ndn/edu/ucla/CA/NEW/06a49.../9DC3HZ...
+    Name: /ndn/edu/ucla/CA/_NEW/06a49.../9DC3HZ...
     Content:
     {
     "ecdh-pub": "07d60..."
@@ -362,7 +362,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 - **`CHALLENGE` Interest Format**
 
   ```
-  Name: /<CA-prefix>/CA/CHALLENGE/[Request_ID]/[SignedInterestParameters_Digest]
+  Name: /<CA-prefix>/CA/_CHALLENGE/[Request_ID]/[SignedInterestParameters_Digest]
   SignedInterestParameters:
     Parameters: AES(JSON text)
   InterestSignatureValue: Signed by the private key paired with the public key in Certificate Request
@@ -377,7 +377,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   Interest Verification Process:
 
     * The JSON text encrypted with AES can be successfully decrypted using the shared secret obtained in the ECDH.
-    * The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/).
+    * The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/). However, the format v0.3 is not fully supported by ndn-cxx. Therefore, the current implementation will follow the old format of signed Interest until format v0.3 is fully supported by ndn-cxx.
     * The signature value can be verified by the public key obtained in `NEW` Interest's Interest Parameters.
 
 - **`CHALLENGE` Data Format**
@@ -430,7 +430,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 - **`DOWNLOAD` Interest Format**
 
   ```
-  Name: /<CA-prefix>/CA/DOWNLOAD/[Request_ID]
+  Name: /<CA-prefix>/CA/_DOWNLOAD/[Request_ID]
   Must Be Fresh: True
   ```
 
@@ -462,8 +462,8 @@ InitialVector = INITIAL_VECTOR_TYPE (T) length (L)
                    Bytes+ (V)
 
 Type Number Assignment:
-ENCRYPTED_PAYLOAD_TYPE 602
-INITIAL_VECTOR_TYPE 605
+ENCRYPTED_PAYLOAD_TYPE 630
+INITIAL_VECTOR_TYPE 632
 ```
 The above two TLV blocks should be embedded into Interest Parameters element and the Data Content element when used.
 
@@ -553,7 +553,7 @@ When issuing a certificate at the first place, the issuer should make the certif
 #### 4.2.2 Revocation Announcement Query
 
 This method requires certificate revocation operations.
-When a certificate owner successfully revokes a certificate, the issuer will issue a certificate revocation announcement following the pre-defined naming convention in NDNCERT: the revocation announcement is a Data packet with Data name: `/<NDN Certificate Name>/REVOKE`.
+When a certificate owner successfully revokes a certificate, the issuer will issue a certificate revocation announcement following the pre-defined naming convention in NDNCERT: the revocation announcement is a Data packet with Data name: `/<NDN Certificate Name>/_REVOKE`.
 By querying the announcement, a user can learn whether a certificate has been revoked or not.
 
 With revocation announcement query, an issuer or the revocation requester should make the revocation announcement as available as possible.
@@ -578,7 +578,7 @@ For a producer to offer better consumer experience, a producer can obtain the ce
 - **Interest Format**
 
   ```
-  Name: /<CA-Prefix>/CA/REVOKE/[ParametersSha256DigestComponent]
+  Name: /<CA-Prefix>/CA/_REVOKE/[ParametersSha256DigestComponent]
   Parameters: JSON text
   Signature: Not required
   Must Be Fresh: True
@@ -647,7 +647,7 @@ For a producer to offer better consumer experience, a producer can obtain the ce
 - **Interest Format**
 
   ```
-  Name: /<Certificate-Name>/REVOKE
+  Name: /<Certificate-Name>/_REVOKE
   Signature: Not required
   ```
 
