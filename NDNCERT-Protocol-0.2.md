@@ -277,13 +277,16 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   JSON format:
 
     * "ecdh-pub": ECDH_Issuer_PubKey: the issuer's public key used for Elliptic-Curve Diffie-Hellman key agreement.
-    * "salt": 64 bits or longer random value.
+    * "salt": 64 bits or longer random number. The decimal string of this number should be placed in the JSON text.
     * "request-id": Unique ID assignment for this request instance
-    * "status": The application status code.
+    * "status": The application status code. The decimal string of the status number should be placed in the JSON text.
 
-      - 1: WAIT_SELECT
-      - 2: WAIT_VALIDATE
-      - 0: FINISHED
+      - STATUS_BEFORE_CHALLENGE = 0,
+      - STATUS_CHALLENGE = 1,
+      - STATUS_PENDING = 2,
+      - STATUS_SUCCESS = 3,
+      - STATUS_FAILURE = 4,
+      - STATUS_NOT_STARTED = 5
 
     * "challenges": A challenge list from which the requester can select. The list is a JSON array object. The child attribute name is "challenge-id".
 
@@ -341,7 +344,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
     {
     "ecdh-pub": "07d60..."
     "request-id": "1209381203"
-    "status": 1
+    "status": "1"
     "challenges": [
       {
       "challenge-id": "PIN"
@@ -390,17 +393,18 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   JSON format:
 
-    * "status": The application status code.
+    * "status": The application status code. The decimal string of the status number should be placed in the JSON text.
 
-      - 0: STATUS_BEFORE_CHALLENGE. The challenge has not been initialized yet.
-      - 1: STATUS_CHALLENGE. The challenge is ongoing.
-      - 2: STATUS_PENDING. The challenge succeeded but certificate issuer has not issued the certificate.
-      - 3: STATUS_SUCCESS. The certificate has been issued already.
-      - 4: STATUS_FAILURE. The certificate request failed because of a challenge failure.
+      - STATUS_BEFORE_CHALLENGE = 0,
+      - STATUS_CHALLENGE = 1,
+      - STATUS_PENDING = 2,
+      - STATUS_SUCCESS = 3,
+      - STATUS_FAILURE = 4,
+      - STATUS_NOT_STARTED = 5
 
     * "challenge-status": The challenge status code, specified by the selected challenge implementation.
-    * "remaining-tries": The remaining times that the requester can send a challenge Interest.
-    * "remaining-time": The remaining time for the requester to finish the challenge.
+    * "remaining-tries": The remaining times that the requester can send a challenge Interest. The decimal string of the number should be placed in the JSON text.
+    * "remaining-time": The remaining time for the requester to finish the challenge. The decimal string of the number should be placed in the JSON text.
     * "certificate-id": (appears only when STATUS_SUCCESS) The certificate id of the newly issued certificate.
 
   Data Verification Process
@@ -599,13 +603,16 @@ For a producer to offer better consumer experience, a producer can obtain the ce
   JSON format:
 
     * "ecdh-pub": ECDH_Issuer_PubKey: the issuer's public key used for Elliptic-Curve Diffie-Hellman key agreement.
-    * "salt": 64 bits or longer random value.
+    * "salt": 64 bits or longer random number. The decimal string of this number should be placed in the JSON text.
     * "request-id": Unique ID assignment for this request instance
-    * "status": The application status code.
+    * "status": The application status code. The decimal string of the status number should be placed in the JSON text.
 
-      - 1: WAIT_SELECT
-      - 2: WAIT_VALIDATE
-      - 0: FINISHED
+      - STATUS_BEFORE_CHALLENGE = 0,
+      - STATUS_CHALLENGE = 1,
+      - STATUS_PENDING = 2,
+      - STATUS_SUCCESS = 3,
+      - STATUS_FAILURE = 4,
+      - STATUS_NOT_STARTED = 5
 
     * "challenges": A challenge list from which the requester can select. The list is a JSON array object. The child attribute name is "challenge-id".
 
