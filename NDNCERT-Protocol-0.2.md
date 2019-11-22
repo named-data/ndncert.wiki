@@ -1,21 +1,21 @@
 # NDN Certificate Management Protocol (NDNCERT) v0.2
 
-* [1. Overview](#1.-overview)
-* [2. Certificate Issuance](#2.-certificate-issuance)
+* [1. Overview](#1-overview)
+* [2. Certificate Issuance](#2-certificate-issuance)
 
-  * [2.1 Overview](#2.1-overview)
-  * [2.2 Warm Start and Cold Start](#2.2-warm-start-and-cold-start)
-  * [2.3 Packet Format](#2.3-packet-format)
-  * [2.4 AES-Encrypted TLV Format](#2.4-aes-encrypted-tlv-format)
+  * [2.1 Overview](#21-overview)
+  * [2.2 Warm Start and Cold Start](#22-warm-start-and-cold-start)
+  * [2.3 Packet Format](#23-packet-format)
+  * [2.4 AES-Encrypted TLV Format](#24-aes-encrypted-tlv-format)
 
-* [3. Certificate Renewal](#3.-certificate-renewal)
+* [3. Certificate Renewal](#3-certificate-renewal)
 
-* [4. Certificate Revocation and Revocation Status Query](#4.-certificate-revocation-and-revocation-status-query)
+* [4. Certificate Revocation and Revocation Status Query](#4-certificate-revocation-and-revocation-status-query)
 
-  * [4.1 Certificate Revocation](#4.1-certificate-revocation)
-  * [4.2 Revocation Status Query](#4.2-revocation-status-query)
-  * [4.3 Certificate Revocation Packet Formats](#4.3-certificate-revocation-packet-formats)
-  * [4.4 Certificate Revocation Status Packet Formats](#4.4-revocation-status-query-packet-formats)
+  * [4.1 Certificate Revocation](#41-certificate-revocation)
+  * [4.2 Revocation Status Query](#42-revocation-status-query)
+  * [4.3 Certificate Revocation Packet Formats](#43-certificate-revocation-packet-formats)
+  * [4.4 Certificate Revocation Status Packet Formats](#44-revocation-status-query-packet-formats)
 
 ## 1. Overview
 
