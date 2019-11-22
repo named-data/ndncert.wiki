@@ -1,25 +1,21 @@
 # NDN Certificate Management Protocol (NDNCERT) v0.2
 
-## Contents
+* [1. Overview](#1.-overview)
+* [2. Certificate Issuance](#2.-certificate-issuance)
 
-* [1. Overview](#1)
-* [2. Certificate Application/Issuance](#2)
+  * [2.1 Overview](#2.1-overview)
+  * [2.2 Warm Start and Cold Start](#2.2-warm-start-and-cold-start)
+  * [2.3 Packet Format](#2.3-packet-format)
+  * [2.4 AES-Encrypted TLV Format](#2.4-aes-encrypted-tlv-format)
 
-  * [2.1 Overview of NDNCERT Certificate Application/Issuance](#2-1)
-  * [2.2 Warm Start and Cold Start](#2-2)
-  * [2.3 Packet Format](#2-3)
-  * [2.4 AES-Encrypted TLV Format](#2-4)
+* [3. Certificate Renewal](#3.-certificate-renewal)
 
-* [3. Certificate Renewal](#3)
+* [4. Certificate Revocation and Revocation Status Query](#4.-certificate-revocation-and-revocation-status-query)
 
-* [4. Certificate Revocation](#4)
-
-  * [4.1 NDNCERT Certificate Revocation](#4-1)
-  * [4.2 NDNCERT Revocation Status Query](#4-2)
-  * [4.3 Certificate Revocation Packet Formats](#4-3)
-  * [4.4 Certificate Revocation Status Packet Formats](#4-3)
-
-<a name="1"></a>
+  * [4.1 Certificate Revocation](#4.1-certificate-revocation)
+  * [4.2 Revocation Status Query](#4.2-revocation-status-query)
+  * [4.3 Certificate Revocation Packet Formats](#4.3-certificate-revocation-packet-formats)
+  * [4.4 Certificate Revocation Status Packet Formats](#4.4-revocation-status-query-packet-formats)
 
 ## 1. Overview
 
@@ -30,63 +26,60 @@ With trust anchors, an entity could apply for a certificate
 from a trusted certificate signer, which can be processed either
 manually or through automated means.
 NDN certificate management protocol (NDNCERT) enables automatic certificate management in NDN, including
- * certificate application/issuance,
- * certificate renewal
- * certificate revocation
- * identity verification for certificate management operations.
+
+* certificate application/issuance,
+* certificate renewal
+* certificate revocation
+* identity verification for certificate management operations.
 
 Furthermore, NDNCERT enables an entity to easily manage its sub-namespaces and their corresponding certificates, allowing a namespace owner to manage its owned devices and services in a clearer and more secure way.
 For example, a entity who owns namespace `/ucla/cs/zhiyi` can derive sub-namespace `/ucla/cs/zhiyi/mobile-phone` to his phone and `/ucla/cs/zhiyi/home` to his smart home controller.
 
-Note that NDNCERT does not impose any specific trust model or trust anchors.
-While the primary use case of the developed protocol is to manage NDN testbed certificates, it can be used with any other set of global and local trust anchors.
+>Note that NDNCERT does not impose any specific trust model or trust anchors.
+>While the primary use case of the developed protocol is to manage NDN testbed certificates, it can be used with any other set of global and local trust anchors.
 
 This specification provides details and packet formats to request certificates, create certificates after one of the validation mechanism, and how the issued certificate is retrieved by the original requester.
 
-<a name="2"></a>
-
-## 2. Certificate Application/Issuance
+## 2. Certificate Issuance
 
 ***
 
-<a name="2-1"></a>
-
-### 2.1 Overview of NDNCERT Certificate Application/Issuance
+### 2.1 Overview
 
 In NDN any node can take a role of certificate issuer/signer, managing certificates in the designated namespace.
 There are mainly two kinds of an issuer:
 
-  * A self-signed local trust anchor for the namespace.
-  * A delegated certificate for the namespace.
+* A self-signed local trust anchor for the namespace.
+* A delegated certificate for the namespace.
 
 The following diagram illustrates the main process for an issuer to perform new certificate issuance.
 There are mainly three processes in the certificate application.
 
-  * **`PROBE` Interest for Sub Namespace Assignment**
+* **`PROBE` Interest for Sub Namespace Assignment**
 
-    The certificate requester first sends an interest called `PROBE` to ask for an available namespace from the issuer.
-    PROBE Interest can carry information that is used for the issuer to decide the namespace assignment.
-    The issuer will reply an available namespace to certificate requester.
+  The certificate requester first sends an interest called `PROBE` to ask for an available namespace from the issuer.
+  `PROBE` Interest can carry information that is used for the issuer to decide the namespace assignment.
+  The issuer will reply an available namespace to certificate requester.
 
-  * **`NEW` Interest to Start a New Certificate Application**
+* **`NEW` Interest to Start a New Certificate Application**
 
-    The certificate requester first prepares a pair of asymmetric key (existing key pair or newly generated key pair) with the name obtained in the previous step and send a `NEW` interest to the issuer to start an application.
-    When the issuer receives the `NEW` Interest, the issuer will collect all available out-of-band or in-band identity verification methods (called challenge) according to its own policy and reply the challenge list and a unique application ID to the requester.
+  The certificate requester first prepares a pair of asymmetric key (existing key pair or newly generated key pair) with the name obtained in the previous step and send a `NEW` interest to the issuer to start an application.
+  When the issuer receives the `NEW` Interest, the issuer will collect all available out-of-band or in-band identity verification methods (called challenge) according to its own policy and reply the challenge list and a unique application ID to the requester.
 
-    Notice that the issuer will start keeping requester's application instance at this time point.
+  >Notice that the issuer will start keeping requester's application instance at this time point.
 
-  * **`CHALLENGE` Interest to Select and Finish the Challenge**
+* **`CHALLENGE` Interest to Select and Finish the Challenge**
 
-    The certificate requester then selects one challenge and send a `CHALLENGE` Interest to notice the issuer which challenge has been selected.
-    After receiving the first `CHALLENGE` Interest, the issuer will perform the challenge for the requester.
+  The certificate requester then selects one challenge and send a `CHALLENGE` Interest to notice the issuer which challenge has been selected.
+  After receiving the first `CHALLENGE` Interest, the issuer will perform the challenge for the requester.
 
-    During the process or after finishing the selected challenge, the request would send more `CHALLENGE` Interests to pass the required information to the issuer and finish the identity verification.
-    Once the challenge result is approved by the issuer, the issuer will sign the certificate.
+  During the process or after finishing the selected challenge, the request would send more `CHALLENGE` Interests to pass the required information to the issuer and finish the identity verification.
+  Once the challenge result is approved by the issuer, the issuer will sign the certificate.
 
-  * **`DOWNLOAD` Interest for New Certificate Download**
+* **`DOWNLOAD` Interest for New Certificate Download**
 
-    Once certificate requester knows the certificate has been signed by the issuer.
-    The requester can fetch the certificate using `DOWNLOAD` Interest.
+  Once certificate requester knows the certificate has been signed by the issuer.
+  The requester can fetch the certificate using `DOWNLOAD` Interest.
 
 
 ```
@@ -114,7 +107,7 @@ Generate certificate request                     |
              |                                   |
              |                            Perform Challenge
              |                                   |
-Requester sends more CHALLENGE to finish challenge if needed.
+Requester sends more CHALLENGE Interest to finish challenge if needed.
              |                                   |
              |                              Check Challenge .....+
              |                                   |               V
@@ -127,8 +120,6 @@ Requester sends more CHALLENGE to finish challenge if needed.
              |                Data               |
              | <-------------------------------- |
 ```
-
-<a name="2-2"></a>
 
 ### 2.2 Warm Start and Cold Start
 
@@ -150,64 +141,65 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
 #### 2.3.1 PROBE Interest and Replied Data
 
-- **Interest Format**
+#### Interest Format
 
   ```
-  Name: /<CA-Prefix>/CA/_PROBE/[ParametersSha256DigestComponent|INFO]
-  Parameters: JSON text
+  Name: /<CA-Prefix>/CA/_PROBE/[ApplicationParameter_Digest|INFO]
+  ApplicationParameters: JSON text
   Signature: Not required
   Must Be Fresh: True
   ```
 
-  JSON format: The format depends on the `probe` of the configuration file.
-  As an example, if we have `"probe":"email:full-name"`, then the JSON text carried in the PROBE Interest will contains two attributes: email and full-name.
+JSON format: The format depends on the `probe` of the configuration file.
+As an example, if we have `"probe":"email:full-name"`, then the JSON text carried in the `PROBE` Interest will contains two attributes: email and full-name.
 
-- **Data Format**
+#### Data Format
 
   ```
   Name: Same as PROBE Interest Name
   Content: JSON text
   Signature: Signed by CA's identity key
   ```
-  JSON format:
 
-    * "name": assigned sub-namespace (appears when PROBE Interest carries Parameters).
-    * "ca-config": ca configuration content (appears when PROBE Interest ends with CA/PROBE/INFO).
+JSON format:
 
-  Data Verification Process
+* "name": assigned sub-namespace (appears when `PROBE` Interest carries Parameters).
+* "ca-config": ca configuration content (appears when `PROBE` Interest ends with `CA/_PROBE/INFO`).
 
-    * The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
-    * The signature value must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
+Data Verification Process
 
-      Notice that in cold start scenarios, using the public key extracted from the `PROBE` Data content to verify the `PROBE` Data signature does not provide any real authenticity and integrity until the requester and the issuer finish the challenge and successfully verify each other.
+* The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
+* The signature value must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
 
-- **Instructions**
+>Notice that in cold start scenarios, using the public key extracted from the `PROBE` Data content to verify the `PROBE` Data signature does not provide any real authenticity and integrity until the requester and the issuer finish the challenge and successfully verify each other.
 
-  In the warm start scenario, the last name component is the digest value of Interest Parameters Field and the required information for sub-namespace assignment is placed into the Interest Parameters Field.
+#### Instructions
 
-  Notice that the required information is different from issuer to issuer, and for a requester to properly give the information, human interaction is usually needed.
-  For example, the command line user interface or graphical user interface can prompt `please input your email address.`
+In the warm start scenario, the last name component is the digest value of Interest Parameters Field and the required information for sub-namespace assignment is placed into the Interest Parameters Field.
 
-  In cases where human interaction is impossible or hard, e.g., when a constrained IoT board is applying for a certificate, the sub-namespace assignment step can be omitted.
+Notice that the required information is different from issuer to issuer, and for a requester to properly give the information, human interaction is usually needed.
+For example, the command line user interface or graphical user interface can prompt `please input your email address.`
 
-  In a cold start scenario, given the requester has no idea how to perform the sub-namespace assignment, this step can be omitted.
+In cases where human interaction is impossible or hard, e.g., when a constrained IoT board is applying for a certificate, the sub-namespace assignment step can be omitted.
 
-  One special case of PROBE Interest is `/<CA-prefix>/CA/PROBE/INFO` (with no Interest Parameters Field).
-  With this special PROBE Interest, a requester can fetch the information of the issuer, including the certificate, the requirement of certificate application, and so on.
-  This Interest is recommended if the requester has not talked with the issuer before.
+In a cold start scenario, given the requester has no idea how to perform the sub-namespace assignment, this step can be omitted.
 
-  Another special case of PROBE Interest is `/localhop/CA/PROBE/INFO` (with no Interest Parameters Field).
-  This is used in the local area network, e.g., smart home WiFi network.
-  This Interest is supposed to be a **broadcast** Interest and this Interest can discover the available issuer(s) in the local network.
+One special case of `PROBE` Interest is `/<CA-prefix>/CA/_PROBE/INFO` (with no Interest Parameters Field).
+With this special `PROBE` Interest, a requester can fetch the information of the issuer, including the certificate, the requirement of certificate application, and so on.
+This Interest is recommended if the requester has not talked with the issuer before.
 
-- **Examples of `PROBE` Interest and Data Exchange**
+Another special case of `PROBE` Interest is `/localhop/CA/_PROBE/INFO` (with no Interest Parameters Field).
+This is used in the local area network, e.g., smart home WiFi network.
+This Interest is supposed to be a **broadcast** Interest and this Interest can discover the available issuer(s) in the local network.
 
-  * Issuer `/ndn/edu/ucla` requires user to use email address for sub-name assignment. Such requirement is enforced by having a `"probe":"email"` in CA and Client's configuration files.
+#### Examples of `PROBE` Interest and Data Exchange
+
+* Issuer `/ndn/edu/ucla` requires user to use email address for sub-name assignment. Such requirement is enforced by having a `"probe":"email"` in CA and Client's configuration files.
 
     ```
     Interest:
     Name: /ndn/edu/ucla/CA/_PROBE/9A39DC3...
-    Parameters:
+    ApplicationParameters:
     {
       "email":"zhiyi@cs.ucla.edu"
     }
@@ -222,7 +214,7 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
     Signature
     ```
 
-  * The requester sends `/ndn/_PROBE/INFO`
+* The requester sends `/ndn/_PROBE/INFO`
 
     ```
     Interest:
@@ -241,32 +233,35 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
 #### 2.3.2 `NEW` Interest and Replied Data
 
-- **`NEW` Interest Format**
+#### `NEW` Interest Format
 
   ```
-  Name: /<CA-prefix>/CA/_NEW/[SignedInterestParameters_Digest]
-  Parameters: JSON text
-  InterestSignatureValue: Signed by the private key associated with the public key in the cert
+  Name: /<CA-prefix>/CA/_NEW/[ApplicationParameters_Digest]
+  ApplicationParameters: JSON text
+  Signature: Signed by the private key associated with the public key in the cert
   Must Be Fresh: True
   ```
 
-  JSON Format:
+JSON Format:
 
-    * "ecdh-pub": ECDH_Requester_PubKey: the requester's public key used for Elliptic-Curve Diffie-Hellman key agreement.
-    * "cert-request": Certificate Request (Self-signed Certificate).
-    * "probe-token": the PROBE Data packet replied in the previous PROBE step. This field only appears when `probe` is not empty in the configuration file.
-    The token helps to ensure that a client has already performed the PROBE step before the NEW step, helping CA to determine whether a client actually uses the identity name, and whether the information provided in the PROBE is actually used in later verifications (for example, the email address provided in PROBE should be the same as the one used in Email challenge).
+* "ecdh-pub": ECDH_Requester_PubKey: the requester's public key used for Elliptic-Curve Diffie-Hellman key agreement.
+* "cert-request": Certificate Request (Self-signed Certificate).
+* "probe-token": the `PROBE` Data packet replied in the previous `PROBE` step. This field only appears when `probe` is not empty in the configuration file.
+The token helps to ensure that a client has already performed the `PROBE` step before the `NEW` step, helping CA to determine whether a client actually uses the identity name, and whether the information provided in the `PROBE` is actually used in later verifications (for example, the email address provided in `PROBE` should be the same as the one used in Email challenge).
 
-  Interest Verification Process:
+Interest Verification Process:
 
-    * The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/). However, the format v0.3 is not fully supported by ndn-cxx. Therefore, the current implementation will follow the old format of signed Interest until format v0.3 is fully supported by ndn-cxx.
-    * The signature value can be verified by the public key obtained in the certificate request.
-    * The cert request must be a valid self-signed certificate
-    * The probe token must be a valid Data packet signed by the CA.
+* The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/).
 
-      Notice that using the public key extracted from Interest Parameters to verify the Interest signature does not provide any real authenticity and integrity until the requester finishes the challenge.
+  >However, currently the format v0.3 is not fully supported by ndn-cxx. Therefore, the current implementation will follow the old format of signed Interest until format v0.3 is fully supported by ndn-cxx.
 
-- **`NEW` Data Format**
+* The signature value can be verified by the public key obtained in the certificate request.
+* The cert request must be a valid self-signed certificate
+* The probe token must be a valid Data packet signed by the CA.
+
+Notice that using the public key extracted from Interest Parameters to verify the Interest signature does not provide any real authenticity and integrity until the requester finishes the challenge.
+
+#### `NEW` Data Format
 
   ```
   Name: Same as NEW Interest Name
@@ -274,64 +269,64 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   Signature: Signed by CA's identity key
   ```
 
-  JSON format:
+JSON format:
 
-    * "ecdh-pub": ECDH_Issuer_PubKey: the issuer's public key used for Elliptic-Curve Diffie-Hellman key agreement.
-    * "salt": 64 bits or longer random number. The decimal string of this number should be placed in the JSON text.
-    * "request-id": Unique ID assignment for this request instance
-    * "status": The application status code. The decimal string of the status number should be placed in the JSON text.
+  * "ecdh-pub": ECDH_Issuer_PubKey: the issuer's public key used for Elliptic-Curve Diffie-Hellman key agreement. The value is supposed to be encoded into base64 format as specified in [RFC 4648 section 3.1](https://tools.ietf.org/html/rfc4648#section-3.1).
+  * "salt": 64 bits or longer random number. The decimal string of this number in little endianness should be placed in the JSON text.
+  * "request-id": Unique ID assignment for this request instance
+  * "status": The application status code. The decimal string of the status number in little endianness should be placed in the JSON text.
 
-      - STATUS_BEFORE_CHALLENGE = 0,
-      - STATUS_CHALLENGE = 1,
-      - STATUS_PENDING = 2,
-      - STATUS_SUCCESS = 3,
-      - STATUS_FAILURE = 4,
-      - STATUS_NOT_STARTED = 5
+    * STATUS_BEFORE_CHALLENGE = 0,
+    * STATUS_CHALLENGE = 1,
+    * STATUS_PENDING = 2,
+    * STATUS_SUCCESS = 3,
+    * STATUS_FAILURE = 4,
+    * STATUS_NOT_STARTED = 5
 
-    * "challenges": A challenge list from which the requester can select. The list is a JSON array object. The child attribute name is "challenge-id".
+  * "challenges": A challenge list from which the requester can select. The list is a JSON array object. The child attribute name is "challenge-id".
 
-  Data Verification Process
+Data Verification Process
 
-    * The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
-    * The signature value must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
+  * The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
+  * The signature value must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
 
-- **Instructions**
+#### Instructions
 
-  In the `NEW` Interest and Data exchange:
+In the `NEW` Interest and Data exchange:
 
-    * The requester and the issuer follow Elliptic-Curve Diffie-Hellman (ECDH) protocol and negotiate a shared secret key for future use.
+* The requester and the issuer follow Elliptic-Curve Diffie-Hellman (ECDH) protocol and negotiate a shared secret key for future use.
 
-    * The requester provides its self-signed certificate so that later if identity verification succeeds, the issuer can use issuer's key to sign the requester's public key and issue the certificate.
+* The requester provides its self-signed certificate so that later if identity verification succeeds, the issuer can use issuer's key to sign the requester's public key and issue the certificate.
 
-    * In the self-signed certificate, the requester can specify the validity period based on its needs; however, the validity period cannot exceed the maximum value pre-defined by the issuer. If exceeds, the issuer will modify the validity period to the maximum value.
-    This enables requesters to get ephemeral certificates.
+* In the self-signed certificate, the requester can specify the validity period based on its needs; however, the validity period cannot exceed the maximum value pre-defined by the issuer. If exceeds, the issuer will modify the validity period to the maximum value.
+This enables requesters to get ephemeral certificates.
 
-  Regarding the public parameters used for ECDH process, there are two options:
+Regarding the public parameters used for ECDH process, there are two options:
 
-    * Global default public parameters: Elliptic Curve NIST p-256 (providing 128 bits security)
+* Global default public parameters: Elliptic Curve NIST p-256 (providing 128 bits security)
 
-    * Customized public parameters can be placed into issuer's configuration.
-      The information is obtained by the issuer with `PROBE` Interest `/<CA-Prefix>/CA/PROBE/INFO` or `/ndn/CA/PROBE/INFO` if enabled.
-      In cold start scenarios, the requester cannot verify the issuer's configuration, but this will not damage because when performing a double-direction challenge, if the issuer cannot prove its identity, the requester will abandon all the state related to this application.
+* Customized public parameters can be placed into issuer's configuration.
+The information is obtained by the issuer with `PROBE` Interest `/<CA-Prefix>/CA/_PROBE/INFO` or `/ndn/CA/_PROBE/INFO` if enabled.
+In cold start scenarios, the requester cannot verify the issuer's configuration, but this will not damage because when performing a double-direction challenge, if the issuer cannot prove its identity, the requester will abandon all the state related to this application.
 
-  The `ECDH_Requester_PubKey` and the `ECDH_Issuer_PubKey` are BASE64-encoded ECDH compressed public key bits.
-  The default length of ECDH public key bits is defined per the ECDH public parameters.
+The `ECDH_Requester_PubKey` and the `ECDH_Issuer_PubKey` are base64-encoded (as specified in [RFC 4648 section 3.1](https://tools.ietf.org/html/rfc4648#section-3.1)) ECDH compressed public key bits.
+The default length of ECDH public key bits is defined per the ECDH public parameters.
 
-  After ECDH process, both the requester and the issuer get a shared secret (256 bits using ECDH NIST p-256).
-  A Key Derivation Function (KDF) will be applied on the shared secret for better security.
-  In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 256-bit AES key from the shared secret from ECDH.
-  The HKDF function will be invoked on the shared secret and also a salt.
-  In HKDF, the salt value should be the "salt" value in the JSON text of the `NEW` Data.
-  The info bytes used in HKDF is `0xf0,0xf1,0xf2,0xf3,0xf4,0xf5,0xf6,0xf7,0xf8,0xf9`.
+After ECDH process, both the requester and the issuer get a shared secret (256 bits using ECDH NIST p-256).
+A Key Derivation Function (KDF) will be applied on the shared secret for better security.
+In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 256-bit AES key from the shared secret from ECDH.
+The HKDF function will be invoked on the shared secret and also a salt.
+In HKDF, the salt value should be the "salt" value in the JSON text of the `NEW` Data.
+The info bytes used in HKDF is `0xf0,0xf1,0xf2,0xf3,0xf4,0xf5,0xf6,0xf7,0xf8,0xf9`.
 
-- **Examples of `NEW` Interest and Data Exchange**
+#### Examples of `NEW` Interest and Data Exchange
 
-  * Example 1. If the configuration's "probe" is not empty. The NEW Interest must carry a probe token, which is literally the PROBE Data packet.
+* Example 1. If the configuration's "probe" is not empty. The `NEW` Interest must carry a probe token, which is literally the `PROBE` Data packet.
 
     ```
     Interest:
     Name: /ndn/edu/ucla/CA/_NEW/06a49.../9DC3HZ...
-    Parameters:
+    ApplicationParameters:
     {
       "ecdh-pub": "9ik30...",
       "cert-request": "...",
@@ -363,28 +358,30 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
 #### 2.3.3 CHALLENGE Interest and Replied Data
 
-- **`CHALLENGE` Interest Format**
+#### `CHALLENGE` Interest Format
 
-  ```
-  Name: /<CA-prefix>/CA/_CHALLENGE/[Request_ID]/[SignedInterestParameters_Digest]
-  SignedInterestParameters:
-    Parameters: AES-CBC(JSON text)
-  InterestSignatureValue: Signed by the private key paired with the public key in Certificate Request
-  Must Be Fresh: True
-  ```
+```
+Name: /<CA-prefix>/CA/_CHALLENGE/[Request_ID]/[ApplicationParameters_Digest]
+ApplicationParameters: AES-CBC(JSON text)
+InterestSignatureValue: Signed by the private key paired with the public key in Certificate Request
+Must Be Fresh: True
+```
 
-  JSON Format:
+JSON Format:
 
-    * "selected-challenge": The challenge selected by the `CHALLENGE` Interest
-    * other attributes specified by the implementation of the selected challenge
+* "selected-challenge": The challenge selected by the `CHALLENGE` Interest
+* other attributes specified by the implementation of the selected challenge
 
-  Interest Verification Process:
+Interest Verification Process:
 
-    * The JSON text encrypted with AES-CBC can be successfully decrypted using the shared secret obtained in the ECDH.
-    * The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/). However, the format v0.3 is not fully supported by ndn-cxx. Therefore, the current implementation will follow the old format of signed Interest until format v0.3 is fully supported by ndn-cxx.
-    * The signature value can be verified by the public key obtained in `NEW` Interest's Interest Parameters.
+* The JSON text encrypted with AES-CBC can be successfully decrypted using the shared secret obtained in the ECDH.
+* The Interest must be in the correct signed Interest format as defined in [NDN Packet Format](http://named-data.net/doc/NDN-packet-spec/current/).
 
-- **`CHALLENGE` Data Format**
+  >However, currently the format v0.3 is not fully supported by ndn-cxx. Therefore, the current implementation will follow the old format of signed Interest until format v0.3 is fully supported by ndn-cxx.
+
+* The signature value can be verified by the public key obtained in `NEW` Interest's Interest Parameters.
+
+#### `CHALLENGE` Data Format
 
   ```
   Name: Same as CHALLENGE Interest Name
@@ -392,28 +389,28 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
   Signature: Signed by CA's identity key
   ```
 
-  JSON format:
+JSON format:
 
-    * "status": The application status code. The decimal string of the status number should be placed in the JSON text.
+* "status": The application status code. The decimal string of the status number in little endianness should be placed in the JSON text.
 
-      - STATUS_BEFORE_CHALLENGE = 0,
-      - STATUS_CHALLENGE = 1,
-      - STATUS_PENDING = 2,
-      - STATUS_SUCCESS = 3,
-      - STATUS_FAILURE = 4,
-      - STATUS_NOT_STARTED = 5
+  * STATUS_BEFORE_CHALLENGE = 0,
+  * STATUS_CHALLENGE = 1,
+  * STATUS_PENDING = 2,
+  * STATUS_SUCCESS = 3,
+  * STATUS_FAILURE = 4,
+  * STATUS_NOT_STARTED = 5
 
-    * "challenge-status": The challenge status code, specified by the selected challenge implementation.
-    * "remaining-tries": The remaining times that the requester can send a challenge Interest. The decimal string of the number should be placed in the JSON text.
-    * "remaining-time": The remaining time for the requester to finish the challenge. The decimal string of the number should be placed in the JSON text.
+* "challenge-status": The challenge status code, specified by the selected challenge implementation.
+* "remaining-tries": The remaining times that the requester can send a challenge Interest. The decimal string of the number in little endianness should be placed in the JSON text.
+* "remaining-time": The remaining time for the requester to finish the challenge. The decimal string of the number in little endianness should be placed in the JSON text.
 
-  Data Verification Process
+Data Verification Process
 
-    * The JSON text encrypted with AES CBC can be successfully decrypted using the shared secret obtained in the ECDH.
-    * The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
-    * The signature value must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
+* The JSON text encrypted with AES CBC can be successfully decrypted using the shared secret obtained in the ECDH.
+* The KeyLocator in Data Signature Info element must starts with the `/<CA-Prefix>/KEY`
+* The signature value must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
 
-- **Instructions**
+#### Instructions
 
   In `CHALLENGE` Interest, the selected challenge name and the parameters provided by the requester will be encrypted with AES CBC.
   In `CHALLENGE` Data, the whole content will be encrypted with AES CBC.
@@ -431,14 +428,14 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
 #### 2.3.4 DOWNLOAD Interest and Replied Data
 
-- **`DOWNLOAD` Interest Format**
+#### `DOWNLOAD` Interest Format
 
   ```
   Name: /<CA-prefix>/CA/_DOWNLOAD/[Request_ID]
   Must Be Fresh: True
   ```
 
-- **`DOWNLOAD` Data Format**
+#### `DOWNLOAD` Data Format
 
   ```
   Name: Same as DOWNLOAD Interest Name
@@ -448,10 +445,8 @@ In code start scenarios, the challenge is supposed to be **double-direction**: t
 
   Data Verification Process
 
-    * The KeyLocator in Data Signature Info element of the **encapsulated Certificate** must starts with the /<CA-Prefix>/KEY
-    * The signature value of the **encapsulated Certificate** must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
-
-<a name="2-4"></a>
+  * The KeyLocator in Data Signature Info element of the **encapsulated Certificate** must starts with the `/<CA-Prefix>/KEY`
+  * The signature value of the **encapsulated Certificate** must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
 
 ### 2.4 AES-Encrypted TLV Format
 
@@ -464,14 +459,15 @@ EncryptedPayload = ENCRYPTED_PAYLOAD_TYPE (T) length (L)
 
 InitialVector = INITIAL_VECTOR_TYPE (T) length (L)
                    Bytes+ (V)
+```
 
+```
 Type Number Assignment:
 ENCRYPTED_PAYLOAD_TYPE 630
 INITIAL_VECTOR_TYPE 632
 ```
 The above two TLV blocks should be embedded into Interest Parameters element and the Data Content element when used.
 
-<a name="3"></a>
 
 ## 3. Certificate Renewal
 
@@ -485,15 +481,13 @@ TBD
 
 ***
 
-<a name="4-1"></a>
-
-### 4.1 NDNCERT Certificate Revocation
+### 4.1 Certificate Revocation
 
 In cases when a certificate owner
 
-  * no longer uses the certificate,
-  * wants to change the detail of its certificate,
-  * found its private key was compromised,
+* no longer uses the certificate,
+* wants to change the detail of its certificate,
+* found its private key was compromised,
 
 the certificate owner should use certificate revocation protocol to revoke its certificate from the certificate issuer,
 
@@ -502,18 +496,18 @@ After receiving the `REVOKE` Interest, the issuer of the certificate will perfor
 
 As shown in the figure, the certificate revocation protocol in NDNCERT is like:
 
-  * **`REVOKE` Interest to Start a Revocation**
+* **`REVOKE` Interest to Start a Revocation**
 
-    The requester first sends an interest called `REVOKE` to inform the issuer which certificate to revoke.
-    The issuer should then return a list of challenges that can be used to verify the requester.
+  The requester first sends an interest called `REVOKE` to inform the issuer which certificate to revoke.
+  The issuer should then return a list of challenges that can be used to verify the requester.
 
-  * **`CHALLENGE` Interest to Select and Finish the Challenge**
+* **`CHALLENGE` Interest to Select and Finish the Challenge**
 
-    The certificate requester then selects one challenge and send a `CHALLENGE` Interest to notice the issuer which challenge has been selected.
-    After receiving the first `CHALLENGE` Interest, the issuer will perform the challenge for the requester.
+  The certificate requester then selects one challenge and send a `CHALLENGE` Interest to notice the issuer which challenge has been selected.
+  After receiving the first `CHALLENGE` Interest, the issuer will perform the challenge for the requester.
 
-    During the process or after finishing the selected challenge, the request would send more `CHALLENGE` Interests to pass the required information to the issuer and finish the identity verification.
-    Once the challenge result is approved by the issuer, the issuer will revoke the certificate.
+  During the process or after finishing the selected challenge, the request would send more `CHALLENGE` Interests to pass the required information to the issuer and finish the identity verification.
+  Once the challenge result is approved by the issuer, the issuer will revoke the certificate.
 
 
 ```
@@ -541,8 +535,6 @@ Requester sends more CHALLENGE to finish challenge if needed.
             | <-------------------------------- |<... If valid, revoke cert
             |                                   |    Otherwise, return status
 ```
-
-<a name="4-2"></a>
 
 ### 4.2 Revocation Status Query
 
@@ -573,17 +565,15 @@ A certificate status Data serves as a guarantee that a certificate is still vali
 
 For a producer to offer better consumer experience, a producer can obtain the certificate status Data packets in advance and utilize [certificate bundle](https://named-data.net/publications/techreports/ndn-0054-1-cert-bundle) to bundle the certificates and the certificate status together so that the consumer does not need to fetch the certificate status in real time at the cost of additional latency.
 
-<a name="4-3"></a>
-
 ### 4.3 Certificate Revocation Packet Formats
 
 #### 2.3.1 REVOKE Interest and Replied Data
 
-- **Interest Format**
+#### Interest Format
 
   ```
   Name: /<CA-Prefix>/CA/_REVOKE/[ParametersSha256DigestComponent]
-  Parameters: JSON text
+  ApplicationParameters: JSON text
   Signature: Not required
   Must Be Fresh: True
   ```
@@ -593,98 +583,98 @@ For a producer to offer better consumer experience, a producer can obtain the ce
     * "ecdh-pub": ECDH_Requester_PubKey: the requester's public key used for Elliptic-Curve Diffie-Hellman key agreement.
     * "cert-revoke": The name of the certificate that is to be revoked.
 
-- **Data Format**
+#### Data Format
 
   ```
   Name: Same as REVOKE Interest Name
   Content: JSON text
   Signature: Signed by CA's identity key
   ```
-  JSON format:
+JSON format:
 
-    * "ecdh-pub": ECDH_Issuer_PubKey: the issuer's public key used for Elliptic-Curve Diffie-Hellman key agreement.
-    * "salt": 64 bits or longer random number. The decimal string of this number should be placed in the JSON text.
-    * "request-id": Unique ID assignment for this request instance
-    * "status": The application status code. The decimal string of the status number should be placed in the JSON text.
+* "ecdh-pub": ECDH_Issuer_PubKey: the issuer's public key used for Elliptic-Curve Diffie-Hellman key agreement.
+* "salt": 64 bits or longer random number. The decimal string of this number in little endianness should be placed in the JSON text.
+* "request-id": Unique ID assignment for this request instance
+* "status": The application status code. The decimal string of the status number in little endianness should be placed in the JSON text.
 
-      - STATUS_BEFORE_CHALLENGE = 0,
-      - STATUS_CHALLENGE = 1,
-      - STATUS_PENDING = 2,
-      - STATUS_SUCCESS = 3,
-      - STATUS_FAILURE = 4,
-      - STATUS_NOT_STARTED = 5
+  * STATUS_BEFORE_CHALLENGE = 0,
+  * STATUS_CHALLENGE = 1,
+  * STATUS_PENDING = 2,
+  * STATUS_SUCCESS = 3,
+  * STATUS_FAILURE = 4,
+  * STATUS_NOT_STARTED = 5
 
-    * "challenges": A challenge list from which the requester can select. The list is a JSON array object. The child attribute name is "challenge-id".
+* "challenges": A challenge list from which the requester can select. The list is a JSON array object. The child attribute name is "challenge-id".
 
-  Data Verification Process
+Data Verification Process
 
-    * The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
-    * The signature value must be verified using the public key pre-installed.
-    Notice that there is no cold start scenarios in certificate revocation.
+* The KeyLocator in Data Signature Info element must starts with the /<CA-Prefix>/KEY
+* The signature value must be verified using the public key pre-installed.
 
-- **Instructions**
+  > Notice that there is no cold start scenarios in certificate revocation.
 
-  In the `NEW` Interest and Data exchange:
+#### Instructions
 
-    * The requester and the issuer follow Elliptic-Curve Diffie-Hellman (ECDH) protocol and negotiate a shared secret key for future use.
+In the `NEW` Interest and Data exchange:
 
-  Regarding the public parameters used for ECDH process, there are two options:
+* The requester and the issuer follow Elliptic-Curve Diffie-Hellman (ECDH) protocol and negotiate a shared secret key for future use.
 
-    * Global default public parameters: Elliptic Curve NIST p-256 (providing 128 bits security)
+Regarding the public parameters used for ECDH process, there are two options:
 
-    * Customized public parameters can be placed into issuer's configuration.
-      The information is obtained by the issuer with `PROBE` Interest `/<CA-Prefix>/CA/PROBE/INFO` or `/ndn/CA/PROBE/INFO` if enabled.
-      In cold start scenarios, the requester cannot verify the issuer's configuration, but this will not damage because when performing a double-direction challenge, if the issuer cannot prove its identity, the requester will abandon all the state related to this application.
+* Global default public parameters: Elliptic Curve NIST p-256 (providing 128 bits security)
 
-  The `ECDH_Requester_PubKey` and the `ECDH_Issuer_PubKey` are BASE64-encoded ECDH compressed public key bits.
-  The default length of ECDH public key bits is defined per the ECDH public parameters.
+* Customized public parameters can be placed into issuer's configuration.
+The information is obtained by the issuer with `PROBE` Interest `/<CA-Prefix>/CA/_PROBE/INFO` or `/ndn/CA/_PROBE/INFO` if enabled.
+In cold start scenarios, the requester cannot verify the issuer's configuration, but this will not damage because when performing a double-direction challenge, if the issuer cannot prove its identity, the requester will abandon all the state related to this application.
 
-  After ECDH process, both the requester and the issuer get a shared secret (256 bits using ECDH NIST p-256).
-  A Key Derivation Function (KDF) will be applied to the shared secret for better security.
-  In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 256-bit AES key from the shared secret from ECDH.
-  The HKDF function will be invoked on the shared secret and also salt.
-  In HKDF, the salt value should be the "salt" value in the JSON text of the `REVOKE` Data.
-  The info bytes used in HKDF is `0xf0,0xf1,0xf2,0xf3,0xf4,0xf5,0xf6,0xf7,0xf8,0xf9`.
+The `ECDH_Requester_PubKey` and the `ECDH_Issuer_PubKey` are base64-encoded (as specified in [RFC 4648 section 3.1](https://tools.ietf.org/html/rfc4648#section-3.1)) ECDH compressed public key bits.
+The default length of ECDH public key bits is defined per the ECDH public parameters.
 
-<a name="4-4"></a>
+After ECDH process, both the requester and the issuer get a shared secret (256 bits using ECDH NIST p-256).
+A Key Derivation Function (KDF) will be applied to the shared secret for better security.
+In NDNCERT, the [HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://tools.ietf.org/html/rfc5869) will be used to derive a 256-bit AES key from the shared secret from ECDH.
+The HKDF function will be invoked on the shared secret and also salt.
+In HKDF, the salt value should be the "salt" value in the JSON text of the `REVOKE` Data.
+The info bytes used in HKDF is `0xf0,0xf1,0xf2,0xf3,0xf4,0xf5,0xf6,0xf7,0xf8,0xf9`.
 
 ### 4.4 Revocation Status Query Packet Formats
 
 #### 4.4.1 Revocation Announcement Packet Format
 
-- **Interest Format**
+#### Interest Format
 
   ```
   Name: /<Certificate-Name>/_REVOKE
   Signature: Not required
   ```
 
-- **Data Format**
+#### Data Format
 
   ```
   Name: Same as REVOKE Interest Name
   Content: JSON text
   Signature: Signed by CA's identity key
   ```
+
   JSON format:
 
-    * "revoke-time": The timestamp when the certificate is revoked.
+  * "revoke-time": The timestamp when the certificate is revoked.
 
   Data Verification Process
 
-    * The KeyLocator in Data Signature Info element must be the same as the KeyLocator of the revoked Certificate.
-    * The signature value must be verified using the public key of the issuer.
+  * The KeyLocator in Data Signature Info element must be the same as the KeyLocator of the revoked Certificate.
+  * The signature value must be verified using the public key of the issuer.
 
 #### 4.4.2 Time-stamped Certificate Status Packet Format
 
-- **Interest Format**
+#### Interest Format
 
   ```
   Name: /<Certificate-Name>/STATUS
   Signature: Not required
   ```
 
-- **Data Format**
+#### Data Format
 
   ```
   Name: Same as REVOKE Interest Name
@@ -693,16 +683,16 @@ For a producer to offer better consumer experience, a producer can obtain the ce
   ```
   JSON format:
 
-    * "cert-status": The status of the certificate
+  * "cert-status": The status of the certificate
 
-      - 1: VALID
-      - 2: REVOKED
-      - 0: UNKNOWN
+    * 1: VALID
+    * 2: REVOKED
+    * 0: UNKNOWN
 
-    * "issue-time": The timestamp when the status packet is generated.
-    * "valid-before": The timestamp before which the status of the certificate will not be changed.
+  * "issue-time": The timestamp when the status packet is generated.
+  * "valid-before": The timestamp before which the status of the certificate will not be changed.
 
   Data Verification Process
 
-    * The KeyLocator in Data Signature Info element must be the same as the KeyLocator of the revoked Certificate.
-    * The signature value must be verified using the public key of the issuer.
+  * The KeyLocator in Data Signature Info element must be the same as the KeyLocator of the revoked Certificate.
+  * The signature value must be verified using the public key of the issuer.
