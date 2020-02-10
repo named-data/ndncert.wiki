@@ -208,7 +208,7 @@ This Interest is supposed to be a **broadcast** Interest and this Interest can d
     Name: /ndn/edu/ucla/CA/_PROBE/9A39DC3...
     Content:
     {
-      "name": "/ndn/edu/ucla/zhiyi"
+      "name": "/ndn/edu/ucla/zhiyi",
       "email": "zhiyi@cs.ucla.edu"
     }
     Signature
@@ -224,8 +224,8 @@ This Interest is supposed to be a **broadcast** Interest and this Interest can d
     Name: /ndn/CA/_PROBE/INFO
     Content:
     {
-      "ca-prefix": "/zhiyi-home/controller"
-      "probe": "email"
+      "ca-prefix": "/zhiyi-home/controller",
+      "probe": "email",
       "certificate": "Bv0CJAcsCANuZG4IBXNpd..."
     }
     Signature
@@ -325,7 +325,7 @@ The info bytes used in HKDF is `0xf0,0xf1,0xf2,0xf3,0xf4,0xf5,0xf6,0xf7,0xf8,0xf
 
     ```
     Interest:
-    Name: /ndn/edu/ucla/CA/_NEW/06a49.../9DC3HZ...
+    Name: /ndn/edu/ucla/CA/_NEW/06a49...
     ApplicationParameters:
     {
       "ecdh-pub": "9ik30...",
@@ -335,12 +335,12 @@ The info bytes used in HKDF is `0xf0,0xf1,0xf2,0xf3,0xf4,0xf5,0xf6,0xf7,0xf8,0xf
     Signature
 
     Data:
-    Name: /ndn/edu/ucla/CA/_NEW/06a49.../9DC3HZ...
+    Name: /ndn/edu/ucla/CA/_NEW/06a49...
     Content:
     {
-    "ecdh-pub": "07d60..."
-    "request-id": "1209381203"
-    "status": "1"
+    "ecdh-pub": "07d60...",
+    "request-id": "1209381203",
+    "status": 1,
     "challenges": [
       {
       "challenge-id": "PIN"
@@ -409,6 +409,32 @@ Data Verification Process
 * The JSON text encrypted with AES CBC can be successfully decrypted using the shared secret obtained in the ECDH.
 * The KeyLocator in Data Signature Info element must starts with the `/<CA-Prefix>/KEY`
 * The signature value must be verified using the public key pre-installed (in warm start scenarios) or obtained in the `PROBE` Data content (in cold start scenarios).
+
+#### Examples of `CHALLENGE` Interest and Data Exchange
+
+* Example 1. If the configuration's "probe" is not empty. The `NEW` Interest must carry a probe token, which is literally the `PROBE` Data packet.
+
+    ```
+    Interest:
+    Name: /ndn/edu/ucla/CA/_CHALLANEG/1209381203/4fe9...
+    ApplicationParameters:
+    AES-CBC-Encrypt {
+      "selected-challenge": "email",
+      "email": "zhiyi@cs.ucla.edu"
+    }
+    Signature
+
+    Data:
+    Name: /ndn/edu/ucla/CA/_CHALLANEG/1209381203/4fe9...
+    Content:
+    AES-CBC-Encrypt {
+    "status": 1,
+    "challenge-status": "need-code",
+    "remaining-tries": 3,
+    "remaining-time": 3600
+    }
+    Signature
+    ```
 
 #### Instructions
 
