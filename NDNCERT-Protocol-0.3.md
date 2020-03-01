@@ -5,8 +5,6 @@ It may subject to future changes after peer reviews.
 
 ## Changes
 
----
-
 ### Major Changes
 
 * Remove DOWNLOAD phase
@@ -24,16 +22,12 @@ It may subject to future changes after peer reviews.
 
 ## Terminologies
 
----
-
 * Issuer or Certificate Authority (CA). Issuer and CA are used interchangeably in this document. An issuer or a CA is the party who owns a namespace and can issue certificates to requesters who want to get a sub namespace from the issuer/CA.
 * Requester or Client. Requester and client are used interchangeably in this document. A requester or a client is the party who wants to get a sub namespace and its corresponding certificate from an Issuer.
 * `<variable>` represents one or more name components in NDN name. For example, `/<ca-prefix>/CA/INFO` refers to `/ndn/edu/ucla/CA/INFO` when CA's name is `/ndn/edu/ucla`
-
+* `<timestamp>` is one name component which contains the timestamp when the packet is generated. Such a component is a `Generic name component` containing the POSIX time (in second) before Timestamp Name Component is available or a `Timestamp name component` when `Timestamp name component` becomes officially available.
 
 ## 1. Overview
-
----
 
 In Named Data Networking (NDN), to generate Data packets with legitimate names and verifiable signatures, an application (producer) needs to obtain a name and an associated certificate for that name.
 The certificate application can either be accomplished manually or through automated means.
@@ -61,8 +55,6 @@ If issuer `/ndn/edu/ucla` allows, Alice can also directly apply for namespace `/
 
 ## 2. Packet Specification
 
----
-
 ### 2.1 INFO phase
 
 #### 2.1.1 Introduction
@@ -76,53 +68,93 @@ The profile is needed for all the requesters who want to get/renew/revoke certif
 
 Interest format:
 
-```
-Name: /<CA-Prefix>/CA/INFO
-Signature: Not required
-Must Be Fresh: Not required
-```
+| Field | Description |
+|:-----|---------------------:|
+| Name | `/<CA-Prefix>/CA/INFO` |
+| Can Be Prefix | **True** |
+| Must Be Fresh | Not required |
+| Signature | Not required |
 
 Data format:
 
-```
-Name: /<CA-Prefix>/CA/INFO
-Content: JSON text of CA's profile
-Signature: Signed by CA's identity key
-```
+| Field | Description |
+|:-----|---------------------:|
+| Name | `/<CA-Prefix>/CA/INFO/<timestamp>` |
+| Content | TLV of CA's profile |
+| Signature | Signed by CA's identity key |
 
 #### 2.1.3 CA Profile
 
-The syntax of CA profile is following JSON syntax.
-The attributes in a CA profile contains:
+The attributes in a CA profile carried by INFO Data packet contains:
 
-* `ca-prefix`, string, the NDN name of the CA. This name should be reachable to requesters.
-* `ca-info`, string, a brief introduction of the CA.
-* `probe`, string in format of `attribute_1:attribute_2:...:attribute_n`, a list of attributes required by the CA to identify the name for a requester in the PROBE phase.
-* `certificate`, string, base64 format of the CA's certificate
-* (optional) `probe-encryption-key`, string, DER encoded RSA public key. This key is used to encrypt values of attributes in the PROBE phase.
+* `ca-prefix`, string value, the NDN name of the CA. This name should be reachable to requesters.
+* `ca-info`, string value, a brief introduction of the CA.
+* `probe`, string value in format of `attribute_1:attribute_2:...:attribute_n`, a list of attributes required by the CA to identify the name for a requester in the PROBE phase.
+* `certificate`, bytes value, TLV of the CA's certificate
+* (optional) `probe-encryption-key`, string value, DER encoded RSA public key. This key is used to encrypt values of attributes in the PROBE phase.
 
 > @TODO Zhiyi: need discussion. I added the probe-encryption-key to improve privacy because probe info may contain email, UUID, etc., potentially raising privacy issues.
 
 An example
 
 ```
-{
-"ca-prefix": "/ndn/CA",
-"ca-info": "NDN Testbed CA",
-"probe": "email",
-"certificate":  "Bv0CJAcsCANuZG4IBXNpdGUxCANLRVkICBG8IvRjFf8XCARzZWxmCAn9AAABWcgU2aUUCRgBAhkEADbugBX9AU8wggFLMIIBAwYHKoZIzj0CATCB9wIBATAsBgcqhkjOPQEBAiEA/////wAAAAEAAAAAAAAAAAAAAAD///////////////8wWwQg/////wAAAAEAAAAAAAAAAAAAAAD///////////////wEIFrGNdiqOpPns+u9VXaYhrxlHQawzFOw9jvOPD4n0mBLAxUAxJ02CIbnBJNqZnjhE50mt4GffpAEQQRrF9Hy4SxCR/i85uVjpEDydwN9gS3rM6D0oTlF2JjClk/jQuL+Gn+bjufrSnwPnhYrzjNXazFezsu2QGg3v1H1AiEA/////wAAAAD//////////7zm+q2nF56E87nKwvxjJVECAQEDQgAES9Cb9iANUNYmwt5bjwNW1mZgjzIkDJb6FTCdiYWnkMMIVxh2YDllphoWDEAPS6kqJczzCuhnGYpZCp9tTaYKGxZMGwEDHB0HGwgDbmRuCAVzaXRlMQgDS0VZCAgRvCL0YxX/F/0A/Sb9AP4PMTk3MDAxMDFUMDAwMDAw/QD/DzIwMzcwMTE3VDIxMjg0NhdIMEYCIQDXkR1hF3GiP7yLXq+0JBJfi9QC+hhAu/1Bykx+MWz6RAIhANwelBTxxZr2C5bD15mjfhWudK4I1tOb4b/9xWCHyM7F"
-}
+T:Content, L, V:
+  T:ca-prefix, L, V:"/ndn/CA"
+  T:ca-info, L, V:"NDN Testbed CA"
+  T:probe, L, V:"email:full-name",
+  T:certificate, L, V:...
 ```
+
+#### 2.1.4 CA Profile TLV Type Number
+
+| Attribute | TLV Type Number |
+|:---------:|:---------------:|
+| ca-prefix |       128       |
+|  ca-info  |       129       |
+|  probe  |       130       |
+|  certificate  |       131       |
+|  probe-encryption-key  |       132       |
 
 ### 2.2 PROBE phase
 
 #### 2.2.1 Introduction
 
-tbd
+PROBE is used by the requester to know which name is legitimate with respect to user's identity information.
+PROBE is useful when the CA needs to keep an association between a sub namespace with the identify of the owner of this sub namespace.
 
 #### 2.2.2 Packet Format
 
-tbd
+| Interest Field | Description |
+|:-----|---------------------:|
+| Name | `/<CA-Prefix>/CA/PROBE/<ApplicationParameter_Digest>` |
+| ApplicationParameters | string in the format of `value_1:value_2:...:value_n` |
+| Can Be Prefix | **False** |
+| Must Be Fresh | **True** |
+| Signature | Not required |
+
+| Data Field | Description |
+|:-----|---------------------:|
+| Name | `/<CA-Prefix>/CA/PROBE/<ApplicationParameter_Digest>` |
+| Content | Name TLV |
+| Signature | Signed by CA's identity key |
+
+An example:
+```
+Interest:
+Name: /<CA-Prefix>/CA/PROBE/<ParameterDigest>
+ApplicationParameters:
+{
+  "zhiyi@cs.ucla.edu:zhiyi zhang"
+}
+
+Data:
+Name: /<CA-Prefix>/CA/PROBE/9A39DC3...
+Content:
+{
+  T:Name, L, V:/ndn/edu/ucla/zhiyi@cs.ucla.edu
+}
+Signature
+```
 
 ### 2.3 NEW phase
 
@@ -156,18 +188,12 @@ tbd
 
 ## 3. Issuance Protocol Specification
 
----
-
 tbd
 
 ## 4. Renewal Protocol Specification
 
----
-
 tbd
 
 ## 5. Revocation Protocol Specification
-
----
 
 tbd
