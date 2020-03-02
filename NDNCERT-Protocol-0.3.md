@@ -392,6 +392,13 @@ Requester                 CA_1
    |   New Certificate Application  |
 ```
 
+After retrieving `CA_2`'s profile, the requester should
+
+* use the certificate digest obtained from the PROBE Data packet replied by `CA_1` to verify the certificate field in the INFO profile of `CA_2`.
+* use the public key in the `CA_2` profile's `certificate` field to verify the signature of the INFO Data packet replied by `CA_2`.
+
+`CA_1` should be aware of the certificate update on `CA_2` so that the digest of `CA_2`'s certificate is always updated.
+
 ## 4. Renewal Protocol
 
 Certificate renewal contains two steps: RENEW and CHALLENGE.
