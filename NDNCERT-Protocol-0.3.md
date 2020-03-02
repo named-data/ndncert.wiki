@@ -8,6 +8,7 @@ Acknowledgement
 
 * Junxiao Shi (junxiao.shi@nist.gov)
 * Davide Pesavento (davide.pesavento@nist.gov)
+* Members from [NDN Dev Call](https://named-data.net/codebase/platform/support/mailing-lists/)
 
 Note
 
@@ -199,7 +200,7 @@ To be more specific, the content carries following information.
 | Attribute | TLV Type Number |
 |:---------:|:---------------:|
 | ca-prefix | 128 |
-| digest-of-cert | 145 |
+| digest-of-cert | 146 |
 
 ### 2.3 NEW phase
 
@@ -335,6 +336,7 @@ NEW Data content field carries following information.
 * `challenge-status`, string value, the challenge status code, specified by the selected challenge implementation.
 * `remaining-tries`, int value, the remaining times that the requester can send a challenge Interest.
 * `remaining-time`, int value, the remaining time for the requester to finish the challenge.
+* `issued-cert-name`, bytes value, **full** name TLV of the certificate issued by the CA for the requester after the challenge has been successfully accomplished.
 
 #### 2.5.4 TLV Type Number
 
@@ -345,6 +347,7 @@ NEW Data content field carries following information.
 | challenge-status | 142 |
 | remaining-tries | 143 |
 | remaining-time | 144 |
+| issued-cert-name | 145 |
 
 ## 3. New Certificate Application Protocol
 
