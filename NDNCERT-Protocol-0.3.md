@@ -172,7 +172,8 @@ Data format:
 #### 2.2.3 Interest ApplicationParameters
 
 Interest ApplicationParameters field carries following information.
-* A list of ``
+
+* A list of `probe-parameter`, string or bytes value, a list of TLVs for attributes required by the PROBE. The attributes must be in the same order as they are defined in CA's profile.
 
 An example.
 
@@ -181,7 +182,8 @@ Interest:
 Name: /<CA-Prefix>/CA/PROBE/<ParameterDigest>
 ApplicationParameters:
 {
-  "zhiyi@cs.ucla.edu:zhiyi zhang"
+  T:probe-parameter, L, V:"zhiyi@cs.ucla.edu"
+  T:probe-parameter, L, V:"zhiyi zhang"
 }
 
 Data:
@@ -219,6 +221,7 @@ To be more specific, the content carries following information.
 |:---------:|:---------------:|
 | ca-prefix | 128 |
 | digest-of-cert | 146 |
+| probe-parameter | tbd |
 
 ### 2.3 NEW phase
 
@@ -357,7 +360,27 @@ NEW Data content field carries following information.
 * `remaining-time`, int value, the remaining time in unit of second for the requester to finish the challenge.
 * `issued-cert-name`, bytes value, **full** name TLV of the certificate issued by the CA for the requester after the challenge has been successfully accomplished.
 
-#### 2.5.4 TLV Type Number
+#### 2.5.4 Encrypted ApplicationParameters and Data Content
+
+In CHALLENGE phase, the information transmitted is encrypted in AES CBC mode to improve security.
+NDNCERT takes a similar format used by [Named-based Access Control (NAC)](https://github.com/Zhiyi-Zhang/NAC) and [Named-based Access Control with Attribute-based Encryption (NAC-ABE)](https://github.com/Zhiyi-Zhang/NAC-ABE).
+
+* `initial-vector`, bytes value, the IV for AES CBC encryption.
+* `encrypted-payload`, bytes value, the ciphertext.
+
+When used in Interest ApplicationParameters field and the Data Content field, the format should be like as follows.
+
+```ASCII
+T:ApplicationParameters, L,
+  T:initial-vector, L, bytes
+  T:encrypted-payload, L, bytes
+
+T:Content, L
+  T:initial-vector, L, bytes
+  T:encrypted-payload, L, bytes
+```
+
+#### 2.5.5 TLV Type Number
 
 | Attribute | TLV Type Number |
 |:---------:|:---------------:|
@@ -367,6 +390,8 @@ NEW Data content field carries following information.
 | remaining-tries | 143 |
 | remaining-time | 144 |
 | issued-cert-name | 145 |
+| initial-vector | 630 |
+| encrypted-payload | 632 |
 
 ## 3. New Certificate Application Protocol
 
