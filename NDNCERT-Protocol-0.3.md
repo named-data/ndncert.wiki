@@ -15,6 +15,12 @@ Note
 * NDNCERT protocol v0.3 is for future use and has not been implemented nor deployed.
 It may subject to future changes after peer reviews.
 
+Ongoing Issues
+
+* [ ] Zhiyi: I added `max-validity-period` in CA profile because a requester require the information to determine the validity period.
+* [ ] Junxiao: TLV evolvability guidelines should be followed by default, unless there's a reason to opt out of TLV evolvability guidelines.
+* [ ] Junxiao: Use version + segment in `/<ca-prefix>/CA/INFO` instead of timestamp
+
 ## Changes
 
 ### Major Changes
@@ -116,8 +122,6 @@ The attributes in a CA profile carried by INFO Data packet contains:
 * A number of `probe-parameter`, string value, a list of attributes required by the CA to identify the name for a requester in the PROBE phase.
 * `certificate`, bytes value, TLV of the CA's certificate.
 * `max-validity-period`, int value, maximum allowed validity period of the desired certificate. The unit is second.
-
-> @TODO Zhiyi: I added `max-validity-period` in CA profile because a requester require the information to determine the validity period.
 
 An example
 
@@ -355,13 +359,13 @@ Data format:
 
 | Attribute | TLV Type Number |
 |:---------:|:---------------:|
-| ecdh-pub | 133 |
-| cert-request | 134 |
-| salt | 135 |
-| request-id | 136 |
-| status | 137 |
-| challenges | 138 |
-| challenge-id | 139 |
+| ecdh-pub | tbd |
+| cert-request | tbd |
+| salt | tbd |
+| request-id | tbd |
+| status | tbd |
+| challenges | tbd |
+| challenge-id | tbd |
 
 ### 2.4 RENEW phase
 
