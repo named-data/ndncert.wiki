@@ -33,6 +33,7 @@ Ongoing Issues
 * PROBE phase become purely informational and there is no more bindings between PROBE and later phases
 * CA can allow its users to get multiple certificates under the same identity name for different keys
 * CA can allow its users to get certificates of a longer name (sub namespace) than the designated identity name
+* Add error handling
 
 ### Minor Changes
 
@@ -113,6 +114,9 @@ Data format:
 | Name | `/<CA-Prefix>/CA/INFO/<version>/<segment>` |
 | Content | TLV of CA's profile |
 | Signature | Signed by CA's identity key |
+
+A CA INFO Data packet is considered to be static and can be hosted by a repository.
+By using version and segment components, the CA profile can be fetched with [NDN RDR protocol](https://redmine.named-data.net/projects/ndn-tlv/wiki/RDR).
 
 #### 2.1.3 CA Profile
 
