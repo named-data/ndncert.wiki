@@ -466,6 +466,9 @@ Error messages are not needed in the INFO phase because a published INFO packet 
 
 Notice that, in CHALLENGE phase, if the challenge already starts and the Interest has a valid and fresh signature, the allowed number of attempts will also be reduced.
 
+When there is an error in the PROBE or NEW phase, the CA server should not abort the request and erase the state used for the request.
+When there is an error in the CHALLENGE phase, the CA will abort the application only when all the allowed attempts are used up or the challenge goes out of time.
+
 ### 3.3 Error Message Data Packet Format
 
 Data format:
