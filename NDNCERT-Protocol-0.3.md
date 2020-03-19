@@ -17,9 +17,10 @@ It may subject to future changes after peer reviews.
 
 Ongoing Issues
 
-* [ ] Zhiyi: I added `max-validity-period` in CA profile because a requester require the information to determine the validity period.
+* [x] Zhiyi: I added `max-validity-period` in CA profile because a requester require the information to determine the validity period.
 * [ ] Junxiao: TLV evolvability guidelines should be followed by default, unless there's a reason to opt out of TLV evolvability guidelines.
-* [ ] Junxiao: Use version + segment in `/<ca-prefix>/CA/INFO` instead of timestamp
+* [x] Junxiao: Use version + segment in `/<ca-prefix>/CA/INFO` instead of timestamp
+* [x] Junxiao and Davide: Add error response.
 
 ## Changes
 
@@ -109,7 +110,7 @@ Data format:
 
 | Field | Description |
 |:-----|---------------------:|
-| Name | `/<CA-Prefix>/CA/INFO/<timestamp>` |
+| Name | `/<CA-Prefix>/CA/INFO/<version>/<segment>` |
 | Content | TLV of CA's profile |
 | Signature | Signed by CA's identity key |
 
@@ -270,8 +271,8 @@ Interest format:
 | Must Be Fresh | **True** |
 | Signature | Not required |
 
-* `initial-vector`, bytes value, the IV for AES GSM encryption.
-* `encrypted-payload`, bytes value, the AES GSM ciphertext. The encrypted content contains the same TLVs as defined in 2.2.2
+* `initial-vector`, bytes value, the IV for AES GCM encryption.
+* `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains the same TLVs as defined in 2.2.2
   * `probe-parameter`, string value, the same as `probe-parameter` specified in the CA profile.
   * `probe-parameter-value`, string value, the value of each `probe-parameter`.
 
@@ -282,8 +283,8 @@ Data format:
 | Content | `inital-vector`, `encrypted-payload` |
 | Signature | Signed by CA's identity key |
 
-* `initial-vector`, bytes value, the IV for AES GSM encryption.
-* `encrypted-payload`, bytes value, the AES GSM ciphertext. The encrypted content contains the same TLVs as defined in 2.2.2 or 2.2.3
+* `initial-vector`, bytes value, the IV for AES GCM encryption.
+* `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains the same TLVs as defined in 2.2.2 or 2.2.3
   * `Name`, bytes value, this is defined in [ndn packet format](http://named-data.net/doc/NDN-packet-spec/current/name.html).
   * `ca-prefix`, bytes value, the name TLV of sub CA's prefix.
   * `digest-of-cert`, bytes value, the SHA256 digest of sub CA's certificate.
@@ -411,8 +412,8 @@ Interest format:
 | Must Be Fresh | **True** |
 | Signature | Signed by the private key whose public key is going to be certified by the CA |
 
-* `initial-vector`, bytes value, the IV for AES GSM encryption.
-* `encrypted-payload`, bytes value, the AES GSM ciphertext. The encrypted content contains `selected-challenge` and one or more `challenge-parameter`, `challenge-value` pairs
+* `initial-vector`, bytes value, the IV for AES GCM encryption.
+* `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains `selected-challenge` and one or more `challenge-parameter`, `challenge-value` pairs
   * `selected-challenge`, string value, the challenge selected by the requester.
   * `challenge-parameter`, string value, the name of parameter required by the selected challenge
   * `challenge-parameter-value`, string value, the value of the parameter.
@@ -424,8 +425,8 @@ Data format:
 | Content | `initial-vector`, `encrypted-payload` |
 | Signature | Signed by CA's identity key |
 
-* `initial-vector`, bytes value, the IV for AES GSM encryption.
-* `encrypted-payload`, bytes value, the AES GSM ciphertext. The encrypted content contains following information
+* `initial-vector`, bytes value, the IV for AES GCM encryption.
+* `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains following information
   * `status`: int value, the application status code.
 
     * STATUS_BEFORE_CHALLENGE = 0,
@@ -454,7 +455,45 @@ Data format:
 | remaining-time | tbd |
 | issued-cert-name | tbd |
 
-## 3. New Certificate Application Protocol
+## 3. Error Handling
+
+This section defines the format for the error messages used in PROBE, NEW, and CHALLENGE phases.
+Error messages are not needed in the INFO phase because a published INFO packet is considered static and usually will be hosted by a third party repository (e.g., a repo-ng server).
+
+Notice that, in CHALLENGE phase, if the challenge already starts and the Interest has a valid and fresh signature, the allowed number of attempts will also be reduced.
+
+### 3.3 Error Message Data Packet Format
+
+Data format:
+| Field | Description |
+|:-----|---------------------:|
+| Name | Same as the Interest name |
+| Content | `error-code`, `error-info` |
+| Signature | Signed by CA's identity key |
+
+* `error-code`, unsigned int value, the error code.
+* `error-info`, string value, a human-readable string for error detail explanation.
+
+### 3.2 Error Code and Reason
+
+| Error Code | Definition |
+|:---------:|:---------------:|
+| 1 | Bad Interest Format, used in PROBE, NEW, and CHALLENGE phases when the Interest format is incorrect, e.g., no ApplicationParameters  |
+| 2 | Bad Parameter Format, used in PROBE, NEW, and CHALLENGE phases when the Interest ApplicationParameters field is not correctly formed. |
+| 3 | Bad Signature or signature info, used in NEW, and CHALLENGE phases when the Interest carries a invalid signature. |
+| 4 | Invalid parameters, used in PROBE, NEW, and CHALLENGE phase when the input from the user is not expected. |
+| 5 | Name not allowed, used in NEW and CHALLENGE phases when the requested certificate name cannot be assigned to the requester |
+| 6 | Bad Validity Period, used in NEW phase when requested certificate has a erroneous validity period, e.g., too long time |
+| 7 | Run out of tries, used in CHALLENGE phase when the requester wants to proceed the challenge when he/she already used up all the allowed attempts. |
+
+#### 3.3.3 TLV Type Number
+
+| Attribute | TLV Type Number |
+|:---------:|:---------------:|
+| error-code | tbd |
+| error-info | tbd |
+
+## 4. New Certificate Application Protocol
 
 New certificate application contains three steps: PROBE, NEW, and CHALLENGE.
 
@@ -484,7 +523,7 @@ From a CA's perspective:
 * NEW. The CA verifies the self-signed certificate from the requester and collects all the available challenges back to the requester.
 * CHALLENGE. According to the challenge selected by the requester, the CA sets up the challenge and verifies the requester's ownership of the identity.
 
-### 3.1 Sub CA Redirection
+### 4.1 Sub CA Redirection
 
 Utilizing PROBE redirection extension, a CA can redirect its requesters to a sub CA.
 
@@ -507,7 +546,7 @@ After retrieving `CA_2`'s profile, the requester should
 
 `CA_1` should be aware of the certificate update on `CA_2` so that the SHA256 digest of `CA_2`'s certificate is always updated.
 
-## 4. Renewal Protocol
+## 5. Renewal Protocol
 
 Certificate renewal contains two steps: RENEW and CHALLENGE.
 
@@ -533,7 +572,7 @@ From a CA's perspective:
   * the requester already owns a certificate issued by the CA or
   * the requester's ownership of the identity.
 
-## 5. Revocation Protocol
+## 6. Revocation Protocol
 
 Certificate revocation can be triggered by
 
