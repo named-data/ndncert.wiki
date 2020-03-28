@@ -21,9 +21,8 @@ Ongoing Issues
 * [ ] Junxiao: TLV evolvability guidelines should be followed by default, unless there's a reason to opt out of TLV evolvability guidelines.
 * [x] Junxiao: Use version + segment in `/<ca-prefix>/CA/INFO` instead of timestamp
 * [x] Junxiao and Davide: Add error response.
-* [ ] Junxiao: Use [ABNF](https://tools.ietf.org/html/rfc5234) format for TLV packet format spec
-* [ ] Junxiao: Consider merging "probe-parameter" and "challenge-parameter" into a single "parameter-key" TLV-TYPE, and merging "probe-parameter-value" and "challenge-parameter-value" into a single "parameter-value"  TLV-TYPE
-* [ ] 
+* [x] Junxiao: Use [ABNF](https://tools.ietf.org/html/rfc5234) format for TLV packet format spec
+* [ ] Junxiao: Consider merging "probe-parameter" and "challenge-parameter" into a single "parameter-key" TLV-TYPE, and merging "probe-parameter-value" and "challenge-parameter-value" into a single "parameter-value" TLV-TYPE
 
 ## Changes
 
@@ -47,14 +46,11 @@ Ongoing Issues
 
 * Issuer or Certificate Authority (CA). Issuer and CA are used interchangeably in this document. An issuer or a CA is the party who owns a namespace and can issue certificates to requesters who want to get a sub namespace from the issuer/CA.
 * Requester or Client. Requester and client are used interchangeably in this document. A requester or a client is the party who wants to get a sub namespace and its corresponding certificate from an Issuer.
-* `<variable>` represents **one or more** name components in NDN name. For example, `/<ca-prefix>/CA/INFO` refers to `/ndn/edu/ucla/CA/INFO` when CA's name is `/ndn/edu/ucla`.
-* `<timestamp>`, `<version>`, `<segment>`, and `<ParameterSha256Digest>` are **one** name component which contains a timestamp, a version ID, a segment ID, and a SHA256 digest value, respectively. Refer more details of these name components to [ndn name](https://named-data.net/publications/techreports/ndn-tr-22-2-ndn-memo-naming-conventions/).
+* `<variable>` represents **one or more** name components in an NDN name. For example, `/<ca-prefix>/CA/INFO` refers to `/ndn/edu/ucla/CA/INFO` when CA's name is `/ndn/edu/ucla`.
+* `<timestamp>`, `<version>`, `<segment>`, and `<ParameterSha256Digest>` are **one** name component which contains a timestamp, a version ID, a segment ID, and a SHA256 digest value, respectively. Refer more details of these name components to [NDN naming conventions](https://named-data.net/publications/techreports/ndn-tr-22-2-ndn-memo-naming-conventions/).
 * `<Request-ID>` is **one** name component containing a unique ID to identify the PROBE/application/renewal/revocation request.
 * Parent namespace and sub namespace are used to refer to relations between the CA's name and a requested name. For example, we call `/example/alice` a child namespace with respect that `/example` is the parent namespace.
 * Signed Interest or Interest Signature. All signed Interest packets appear in this document is supposed to follow the format as defined[signed Interest](http://named-data.net/doc/NDN-packet-spec/0.3/signed-interest.html).
-
-> In implementation, before signed Interest packet format 0.3 is officially supported by NDN Testbed, the released version format of [signed Interest](http://named-data.net/doc/ndn-cxx/current/specs/signed-interest.html) will be used.
-
 * TLV encoding. In this document, the TLV encoding of integer, string, and bytes all follow [NDN TLV encoding](http://named-data.net/doc/NDN-packet-spec/0.3/tlv.html).
 
 ## 1. Overview
@@ -100,6 +96,9 @@ Otherwise, the requester should not trust the profile.
 However, by properly designing an identity verification challenge to be bidirectional (i.e., the CA verifies the requester's identity, while at the same time, the requester also verifies CA's identity), the requester can verify trust the CA in a later step.
 For example, the challenge can be proof of awareness of a shared secret which is only known to the CA and the requester.
 
+A CA INFO Data packet is considered to be static and can be hosted by a repository.
+By using version and segment components, the CA profile can be fetched with [NDN RDR protocol](https://redmine.named-data.net/projects/ndn-tlv/wiki/RDR).
+
 #### 2.1.2 Packet Format
 
 Interest format:
@@ -119,18 +118,22 @@ Data format:
 | Content | TLV of CA's profile |
 | Signature | Signed by CA's identity key |
 
-A CA INFO Data packet is considered to be static and can be hosted by a repository.
-By using version and segment components, the CA profile can be fetched with [NDN RDR protocol](https://redmine.named-data.net/projects/ndn-tlv/wiki/RDR).
-
-#### 2.1.3 CA Profile
-
-The attributes in a CA profile carried by INFO Data packet contains:
-
-* `ca-prefix`, bytes value, the TLV of NDN name of the CA. This name should be reachable to requesters.
-* `ca-info`, string value, a brief introduction of the CA.
-* A number of `probe-parameter`, string value, a list of attributes required by the CA to identify the name for a requester in the PROBE step.
-* `certificate`, bytes value, TLV of the CA's certificate.
-* `max-validity-period`, non negative integer value, maximum allowed validity period of the desired certificate. The unit is second.
+```ASCII
+Content = CONTENT-TYPE TLV-LENGTH
+            ca-prefix
+            ca-info
+            [*probe-parameter]
+            certificate
+            max-validity-period
+ca-prefix = CA-PREFIX-TYPE TLV-LENGTH
+              Name
+ca-info = CA-INFO-TYPE TLV-LENGTH *OCTET
+probe-parameter = PROBE-PARAMETER-TYPE TLV-LENGTH *OCTET
+certificate = CERTIFICATE-TYPE TLV-LENGTH
+                Certificate
+max-validity-period = MAX-VALIDITY-PERIOD-TYPE TLV-LENGTH
+                        nonNegativeInteger
+```
 
 An example
 
@@ -144,15 +147,25 @@ T:Content, L, V:
   T:certificate, L, V:...
 ```
 
-#### 2.1.4 TLV Type Number
+#### 2.1.3 CA Profile
 
-| Attribute | TLV Type Number (decimal) |  TLV Type Number (hexadecimal) |
+The attributes in a CA profile carried by INFO Data packet contains:
+
+* `ca-prefix`, bytes value, the TLV of NDN name of the CA. This name should be reachable to requesters.
+* `ca-info`, string value, a brief introduction of the CA.
+* A number of `probe-parameter`, string value, a list of attributes required by the CA to identify the name for a requester in the PROBE step.
+* `certificate`, bytes value, TLV of the CA's certificate.
+* `max-validity-period`, non negative integer value, maximum allowed validity period of the desired certificate. The unit is second.
+
+#### 2.1.4 TLV-TYPE Number
+
+| Attribute | TLV-TYPE Number (decimal) |  TLV-TYPE Number (hexadecimal) |
 |:-:|:-:|:-:|
-| ca-prefix | tbd | tbd |
-| ca-info | tbd | tbd |
-| probe-parameter | tbd | tbd |
-| certificate | tbd | tbd |
-| max-validity-period | tbd | tbd |
+| ca-prefix | 129 | 81 |
+| ca-info | 128 (non-critical) | 80 |
+| probe-parameter | 130 (non-critical) | 82 |
+| certificate | 131 | 83 |
+| max-validity-period | 133 | 85 |
 
 ### 2.2 PROBE step
 
@@ -176,10 +189,17 @@ Interest format:
 | Field | Description |
 |:-----|---------------------:|
 | Name | `/<CA-Prefix>/CA/PROBE/<ParameterSha256Digest>` |
-| ApplicationParameters | A list of TLV tuples of `probe-attribute` and `probe-parameter-value` |
+| ApplicationParameters | A list of TLV tuples of `probe-parameter` and `probe-parameter-value` |
 | Can Be Prefix | **False** |
 | Must Be Fresh | **True** |
 | Signature | Not required |
+
+```ASCII
+ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH
+                          *(probe-parameter probe-parameter-value)
+probe-parameter = PROBE-PARAMETER-TYPE TLV-LENGTH *OCTET
+probe-parameter-value = PROBE-PARAMETER-VALUE-TYPE TLV-LENGTH *OCTET
+```
 
 * `probe-parameter`, string value, the same as `probe-parameter` specified in the CA profile.
 * `probe-parameter-value`, string value, the value of each `probe-parameter`.
@@ -191,7 +211,11 @@ Data format:
 | Content | A list of `Name` TLVs |
 | Signature | Signed by CA's identity key |
 
-* `Name`, bytes value, this is defined in [ndn packet format](http://named-data.net/doc/NDN-packet-spec/current/name.html).
+```ASCII
+Content = CONTENT-TYPE TLV-LENGTH *Name
+```
+
+* `Name`, bytes value, this is defined in [NDN packet format](http://named-data.net/doc/NDN-packet-spec/current/name.html).
 
 An example.
 
@@ -216,102 +240,12 @@ Content:
 Signature
 ```
 
-#### 2.2.3 PROBE Extension for Redirection
+#### 2.2.5 TLV-TYPE Number
 
-PROBE can be used for a root CA to redirect its requestors to sub CAs.
-This extension helps to reduce the workload of the root CA and reduce the out-of-band configuration on requesters side, thus improving system scalability and usability.
-
-In PROBE redirection extension, the Interest packet is the same as the one shown in 2.2.2.
-However, the Data packet reply has a different content format.
-
-Data format used in PROBE redirection extension:
-| Field | Description |
-|:-:|:-:|
-| Name | `/<CA-Prefix>/CA/PROBE/<ParameterSha256Digest>` |
-| Content | A list of TLV tuples of `ca-prefix` and `digest-of-cert` |
-| Signature | Signed by CA's identity key |
-
-To be more specific, the content carries following information.
-
-* `ca-prefix`, bytes value, the name TLV of sub CA's prefix.
-* `digest-of-cert`, bytes value, the SHA256 digest of sub CA's certificate.
-
-NDNCERT protocol allows more than one sub CAs to be replied in the packet.
-In this case, the requester can decide which sub CA to move on his/her certificate management operations.
-
-#### 2.2.4 PROBE Extension for Privacy
-
-When privacy of the parameters is a concern, ECDH can be used to generate an symmetric key to encrypt the parameters used in PROBE.
-This requires an additional round trip before the normal PROBE round trip:
-
-* Requester: generates a fresh ECC key pair for ECDH and send the PROBE Interest.
-* CA: generate another fresh ECC key pair and reply the public key, salt, along with a request ID.
-
-Both the requester and the CA will take self private key and received public key as input and execute ECDH along with HKDF to generate the symmetric key.
-The symmetric key will be used to encrypt the Interest ApplicationParameters and Data Content used in the second round trip.
-
-In the first round trip the Interest and Data are in the same format as defined in 2.2.3. but with different Interest ApplicationParameters and Data Content.
-
-Interest format:
-| Field | Description |
-|:-:|:-:|
-| Name | `/<CA-Prefix>/CA/PROBE/<ParameterSha256Digest>` |
-| ApplicationParameters | `ecdh-pub` |
-| Can Be Prefix | **False** |
-| Must Be Fresh | **True** |
-| Signature | Not required |
-
-* `ecdh-pub`, bytes value, requester's ECC public key used for Elliptic-Curve Diffie-Hellman key agreement. The key should be encoded as its uncompressed format. Such a ECC public key should be generated with cryptographically secure pseudo random generator for every PROBE session. The ECC curve is prime256v1 (same as P-256 and secp256r1).
-
-Data format:
-| Field | Description |
-|:-:|:-:|
-| Name | `/<CA-Prefix>/CA/PROBE/<request-id>/<ParameterSha256Digest>` |
-| Content | `ecdh-pub`, `salt`, `request-id` |
-| Signature | Signed by CA's identity key |
-
-* `ecdh-pub`, bytes value, the issuer's ECC public key used for Elliptic-Curve Diffie-Hellman key agreement. The key should be encoded as its raw format without compression. Such a ECC public key should be generated with cryptographically secure pseudo random generator for every NDNCERT session.
-* `salt`, bytes value, 64 bits or longer random number. This value will be used in HKDF (HMAC based Key Derivation Function) to generate the symmetric AES-GCM-128 key to encrypt the Interest ApplicationParameters and Data Content used in CHALLENGE step.
-
-In the second round trip, the Interest/Data are in the format of:
-
-Interest format:
-| Field | Description |
-|:-----|---------------------:|
-| Name | `/<CA-Prefix>/CA/PROBE/<request-id>/<ParameterSha256Digest>` |
-| ApplicationParameters | `inital-vector`, `encrypted-payload` |
-| Can Be Prefix | **False** |
-| Must Be Fresh | **True** |
-| Signature | Not required |
-
-* `initial-vector`, 12 bytes value, the IV for AES GCM encryption.
-* `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains the same TLVs as defined in 2.2.2
-  * `probe-parameter`, string value, the same as `probe-parameter` specified in the CA profile.
-  * `probe-parameter-value`, string value, the value of each `probe-parameter`.
-
-Data format:
-| Field | Description |
-|:-:|:-:|
-| Name | `/<CA-Prefix>/CA/PROBE/<request-id>/<ParameterSha256Digest>` |
-| Content | `inital-vector`, `encrypted-payload` |
-| Signature | Signed by CA's identity key |
-
-* `initial-vector`, bytes value, the IV for AES GCM encryption.
-* `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains the same TLVs as defined in 2.2.2 or 2.2.3
-  * `Name`, bytes value, this is defined in [ndn packet format](http://named-data.net/doc/NDN-packet-spec/current/name.html).
-  * `ca-prefix`, bytes value, the name TLV of sub CA's prefix.
-  * `digest-of-cert`, bytes value, the SHA256 digest of sub CA's certificate.
-
-#### 2.2.5 TLV Type Number
-
-| Attribute | TLV Type Number (decimal) |  TLV Type Number (hexadecimal) |
+| Attribute | TLV-TYPE Number (decimal) |  TLV-TYPE Number (hexadecimal) |
 |:-:|:-:|:-:|
-| ca-prefix | tbd | tbd |
-| digest-of-cert | tbd | tbd |
-| probe-parameter | tbd | tbd |
-| probe-parameter-value | tbd | tbd |
-| initial-vector | tbd | tbd |
-| encrypted-payload | tbd | tbd |
+| probe-parameter | 132 (non-critical) | 84 |
+| probe-parameter-value | 134 (non-critical) | 86 |
 
 ### 2.3 NEW step
 
@@ -341,6 +275,16 @@ Interest format:
 | Must Be Fresh | **True** |
 | Signature | Signed by the private key whose public key is going to be certified by the CA |
 
+```ASCII
+ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH
+                          ecdh-pub
+                          cert-request
+ecdh-pub = ECDH-PUB-TYPE
+           TLV-LENGTH ; == 67
+           67OCTET
+cert-request = CERT-REQUEST-TYPE TLV-LENGTH *OCTET
+```
+
 * `ecdh-pub`, bytes value, requester's ECC public key used for Elliptic-Curve Diffie-Hellman key agreement. The key should be encoded as its uncompressed format. Such a ECC public key should be generated with cryptographically secure pseudo random generator for every NEW-CHALLENGE session. The ECC curve is prime256v1 (same as P-256 and secp256r1).
 * `cert-request`, bytes value, the TLV of a self-signed certificate generated by the requester. Such a certificate follows the certificate format defined in [ndn certificate](http://named-data.net/doc/ndn-cxx/current/specs/certificate-format.html).
 
@@ -355,9 +299,32 @@ Data format:
 | Content | `ecdh-pub`, `salt`, `request-id`, `status`, A list of `challenge` |
 | Signature | Signed by CA's identity key |
 
+```ASCII
+ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH
+                          ecdh-pub
+                          salt
+                          request-id
+                          *challenge
+ecdh-pub = ECDH-PUB-TYPE
+           TLV-LENGTH ; == 67
+           67OCTET
+salt = SALT-TYPE
+       TLV-LENGTH ; == 32
+       32OCTET
+request-id = REQUEST-ID-TYPE
+             TLV-LENGTH ; == 8
+             8OCTET
+status = STATUS-TYPE
+         TLV-LENGTH ; == 1
+         OCTET
+challenge = CHALLENGE-TYPE
+            TLV-LENGTH
+            *OCTET
+```
+
 * `ecdh-pub`, bytes value, the issuer's ECC public key used for Elliptic-Curve Diffie-Hellman key agreement. The key should be encoded as its raw format without compression. Such a ECC public key should be generated with cryptographically secure pseudo random generator for every NDNCERT session.
-* `salt`, bytes value, 64 bits or longer random number. This value will be used in HKDF (HMAC based Key Derivation Function) to generate the symmetric AES key to encrypt the Interest ApplicationParameters and Data Content used in CHALLENGE step.
-* `request-id`, bytes value, unique ID assignment for this request instance.
+* `salt`, bytes value, 32 bytes value. This value will be used in HKDF (HMAC based Key Derivation Function) to generate the symmetric AES key to encrypt the Interest ApplicationParameters and Data Content used in CHALLENGE step. In HKDF, the info field should be the value of `request-id`.
+* `request-id`, 8 bytes value, unique ID assignment for this request instance.
 * `status`, non negative integer value, the application status code.
 
   * STATUS_BEFORE_CHALLENGE = 0,
@@ -369,47 +336,21 @@ Data format:
 
 * `challenge`, string value, the name of a challenge that the requester can choose to prove his identity.
 
-#### 2.3.3 TLV Type Number
+#### 2.3.3 TLV-TYPE Number
 
-| Attribute | TLV Type Number (decimal) |  TLV Type Number (hexadecimal) |
+| Attribute | TLV-TYPE Number (decimal) |  TLV-TYPE Number (hexadecimal) |
 |:-:|:-:|:-:|
-| ecdh-pub | tbd | tbd |
-| cert-request | tbd | tbd |
-| salt | tbd | tbd |
-| request-id | tbd | tbd |
-| status | tbd | tbd |
-| challenges | tbd | tbd |
-| challenge-id | tbd | tbd |
+| ecdh-pub | 135 | 87 |
+| cert-request | 137 | 89 |
+| salt | 139 | 8B |
+| request-id | 141 | 8D |
+| status | 143 | 8F |
+| challenges | 145 | 91 |
+| challenge-id | 147 | 93 |
 
-### 2.4 RENEW step
+### 2.4 CHALLENGE step
 
 #### 2.4.1 Specification
-
-RENEW is for a requester to renew its certificate with the CA.
-The Interest and Data format in RENEW are almost identical to NEW except for the packet names.
-RENEW step works in the same way as in NEW.
-
-#### 2.4.2 Packet Format
-
-Interest format:
-| Field | Description |
-|:-----|---------------------:|
-| Name | `/<CA-prefix>/CA/RENEW/<ParameterSha256Digest>` |
-| ApplicationParameters | TLV format of value as defined in 2.3.2 |
-| Can Be Prefix | **False** |
-| Must Be Fresh | **True** |
-| Signature | Signed by the private key whose public key is going to be certified by the CA  |
-
-Data format:
-| Field | Description |
-|:-----|---------------------:|
-| Name | `/<CA-prefix>/CA/RENEW/<ParameterSha256Digest>` |
-| Content | TLV format of value as defined in 2.3.2 |
-| Signature | Signed by CA's identity key |
-
-### 2.5 CHALLENGE step
-
-#### 2.5.1 Specification
 
 CHALLENGE step is for the requester to prove his/her identity to the CA.
 Once approved, the CA will issue the certificate for the requester.
@@ -419,7 +360,7 @@ Importantly, in CHALLENGE step, NDNCERT utilizes AES-GCM's [Authenticated Encryp
 The associated data will not be encrypted but will be used for authentication.
 In NDNCERT, we let the request ID to be the associated data in order to cryptographically bind the encryption to a specific request.
 
-#### 2.5.2 Packet Format
+#### 2.4.2 Packet Format
 
 Interest format:
 | Field | Description |
@@ -430,7 +371,21 @@ Interest format:
 | Must Be Fresh | **True** |
 | Signature | Signed by the private key whose public key is going to be certified by the CA |
 
-* `initial-vector`, bytes value, the IV for AES GCM encryption.
+```ASCII
+ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH
+                          initial-vector
+                          encrypted-payload
+initial-vector = INITIAL-VECTOR-TYPE
+                 TLV-LENGTH ; == 16
+                 16OCTETS
+encrypted-payload = ENCRYPTED-PAYLOAD-TYPE TLV-LENGTH *OCTET
+; the TLV to be encrypted
+selected-challenge = SELECTED-CHALLENGE-TYPE TLV-LENGTH *OCTET
+challenge-parameter = CHALLENGE-PARAMETER-TYPE TLV-LENGTH *OCTET
+challenge-parameter-value = CHALLENGE-PARAMETER-VALUE-TYPE TLV-LENGTH *OCTET
+```
+
+* `initial-vector`, 16 bytes value, the IV for AES GCM encryption.
 * `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains `selected-challenge` and one or more `challenge-parameter`, `challenge-value` pairs
   * `selected-challenge`, string value, the challenge selected by the requester.
   * `challenge-parameter`, string value, the name of parameter required by the selected challenge
@@ -442,6 +397,26 @@ Data format:
 | Name | `/<CA-prefix>/CA/CHALLENGE/<Request_ID>/<ParameterSha256Digest>` |
 | Content | `initial-vector`, `encrypted-payload` |
 | Signature | Signed by CA's identity key |
+
+```ASCII
+Content = CONTENT-TYPE TLV-LENGTH
+            initial-vector
+            encrypted-payload
+initial-vector = INITIAL-VECTOR-TYPE
+                 TLV-LENGTH ; == 16
+                 16OCTETS
+encrypted-payload = ENCRYPTED-PAYLOAD-TYPE TLV-LENGTH *OCTET
+; the TLV to be encrypted
+status = STATUS-TYPE
+         TLV-LENGTH ; == 1
+         nonNegativeInteger
+challenge-status = CHALLENGE-STATUS-TYPE TLV-LENGTH *OCTET
+remaining-tries = REMAINING-TRIES-TYPE TLV-LENGTH
+                    nonNegativeInteger
+remaining-time = REMAINING-TIME-TYPE TLV-LENGTH
+                   nonNegativeInteger
+issued-cert-name = ISSUED-CERT-NAME-TYPE TLV-LENGTH *OCTET
+```
 
 * `initial-vector`, bytes value, the IV for AES GCM encryption.
 * `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains following information
@@ -459,19 +434,19 @@ Data format:
   * `remaining-time`, non negative integer value, the remaining time in unit of second for the requester to finish the challenge.
   * `issued-cert-name`, bytes value, **full** name TLV of the certificate issued by the CA for the requester after the challenge has been successfully accomplished.
 
-#### 2.5.3 TLV Type Number
+#### 2.4.3 TLV-TYPE Number
 
-| Attribute | TLV Type Number (decimal) |  TLV Type Number (hexadecimal) |
+| Attribute | TLV-TYPE Number (decimal) |  TLV-TYPE Number (hexadecimal) |
 |:-:|:-:|:-:|
-| initial-vector | tbd | tbd |
-| encrypted-payload | tbd | tbd |
-| selected-challenge | tbd | tbd |
-| challenge-parameter | tbd | tbd |
-| challenge-parameter-value | tbd | tbd |
-| challenge-status | tbd | tbd |
-| remaining-tries | tbd | tbd |
-| remaining-time | tbd | tbd |
-| issued-cert-name | tbd | tbd |
+| initial-vector | 149 | 95 |
+| encrypted-payload | 151 | 97 |
+| selected-challenge | 153 | 99 |
+| challenge-parameter | 136 (non-critical) | 88 |
+| challenge-parameter-value | 138 (non-critical) | 8A |
+| challenge-status | 155 | 9B |
+| remaining-tries | 157 | 9D |
+| remaining-time | 159 | 9F |
+| issued-cert-name | 140 (non-critical) | 8C |
 
 ## 3. Error Handling
 
@@ -483,7 +458,7 @@ Notice that, in CHALLENGE step, if the challenge already starts and the Interest
 When there is an error in the PROBE or NEW step, the CA server should not abort the request and erase the state used for the request.
 When there is an error in the CHALLENGE step, the CA will abort the application only when all the allowed attempts are used up or the challenge goes out of time.
 
-### 3.3 Error Message Data Packet Format
+### 3.1 Error Message Data Packet Format
 
 Data format:
 | Field | Description |
@@ -491,6 +466,16 @@ Data format:
 | Name | Same as the Interest name |
 | Content | `error-code`, `error-info` |
 | Signature | Signed by CA's identity key |
+
+```ASCII
+Content = CONTENT-TYPE TLV-LENGTH
+            error-code
+            error-info
+error-code = ERROR-CODE-TYPE
+             TLV-LENGTH ; == 1
+             nonNegativeInteger
+error-info = ERROR-INFO-TYPE TLV-LENGTH *OCTET
+```
 
 * `error-code`, non negative integer value, the error code.
 * `error-info`, string value, a human-readable string for error detail explanation.
@@ -508,12 +493,12 @@ Data format:
 | 7 | Run out of tries, used in CHALLENGE step when the requester wants to proceed the challenge when he/she already used up all the allowed attempts. |
 | 8 | No Available Names, used in PROBE step when CA finds there is no namespaces available based on the PROBE parameters provided. |
 
-#### 3.3.3 TLV Type Number
+### 3.3 TLV-TYPE Number
 
-| Attribute | TLV Type Number (decimal) |  TLV Type Number (hexadecimal) |
+| Attribute | TLV-TYPE Number (decimal) |  TLV-TYPE Number (hexadecimal) |
 |:-:|:-:|:-:|
-| error-code | tbd | tbd |
-| error-info | tbd | tbd |
+| error-code | 161 | A1 |
+| error-info | 142 (non-critical) | 8E |
 
 ## 4. New Certificate Application Protocol
 
@@ -544,60 +529,3 @@ From a CA's perspective:
 * Optional PROBE. When CA has a name assignment policy, the CA needs to explicitly specify the parameters needed for the PROBE in its profile, which can be downloaded through INFO. In the PROBE step, the CA takes the parameters from the requester as input and generate an available name for the requester.
 * NEW. The CA verifies the self-signed certificate from the requester and collects all the available challenges back to the requester.
 * CHALLENGE. According to the challenge selected by the requester, the CA sets up the challenge and verifies the requester's ownership of the identity.
-
-### 4.1 Sub CA Redirection
-
-Utilizing PROBE redirection extension, a CA can redirect its requesters to a sub CA.
-
-```ASCII
-Requester                 CA_1
-   |                       |
-   |---------PROBE-------->|
-   |<----------------------|
-                                   CA_2
-   |---------------INFO------------>|
-   |<-------------------------------|
-   |                                |
-   |   New Certificate Application  |
-```
-
-After retrieving `CA_2`'s profile, the requester should
-
-* use the certificate SHA256 digest obtained from the PROBE Data packet replied by `CA_1` to verify the certificate field in the INFO profile of `CA_2`.
-* use the public key in the `CA_2` profile's `certificate` field to verify the signature of the INFO Data packet replied by `CA_2`.
-
-`CA_1` should be aware of the certificate update on `CA_2` so that the SHA256 digest of `CA_2`'s certificate is always updated.
-
-## 5. Renewal Protocol
-
-Certificate renewal contains two steps: RENEW and CHALLENGE.
-
-```ASCII
-Requester                 CA
-   |                       |
-   |---------RENEW-------->|
-   |<----------------------|
-   |                       |
-   |-------CHALLENGE------>|
-   |<----------------------|
-```
-
-From a requester's perspective:
-
-* RENEW. The requester prepares a (new) pair of asymmetric key (e.g., RSA, ECC), use the private key to sign the public key into a self-signed certificate, and start the application by taking NEW step.
-* CHALLENGE. The requester selects one challenge among available challenges offered by the CA and finish the in-band or out-of-band identity verification. Once the challenge is accomplished, the certificate will be issued.
-
-From a CA's perspective:
-
-* RENEW. The CA verifies the self-signed certificate from the requester and collects all the available challenges back to the requester.
-* CHALLENGE. According to the challenge selected by the requester, the CA sets up the challenge and verifies
-  * the requester already owns a certificate issued by the CA or
-  * the requester's ownership of the identity.
-
-## 6. Revocation Protocol
-
-Certificate revocation can be triggered by
-
-* The CA who has issued the certificate
-* The owner of the certificate
-* Any one who can prove the ownership of the private key that is corresponding to the public key in the certificate.
