@@ -22,8 +22,9 @@ Ongoing Issues
 * [x] Junxiao: Use version + segment in `/<ca-prefix>/CA/INFO` instead of timestamp
 * [x] Junxiao and Davide: Add error response.
 * [x] Junxiao: Use [ABNF](https://tools.ietf.org/html/rfc5234) format for TLV packet format spec
-* [ ] Junxiao: Consider merging "probe-parameter" and "challenge-parameter" into a single "parameter-key" TLV-TYPE, and merging "probe-parameter-value" and "challenge-parameter-value" into a single "parameter-value" TLV-TYPE
-* [ ] Junxiao: Make all the TLV-TYPEs in the first version of NDNCERT 0.3 be critical.
+* [x] Junxiao: Consider merging "parameter-key" and "parameter-key" into a single "parameter-key" TLV-TYPE, and merging "parameter-value" and "parameter-value" into a single "parameter-value" TLV-TYPE
+* [x] Junxiao: Make all the TLV-TYPEs in the first version of NDNCERT 0.3 be critical.
+* [ ] Zhiyi: I added `allow-longer-name` to CA profile to indicate whether CA allows longer identity name application. I removed `certificate` from CA profile because we can reuse CertificateV2
 
 ## Changes
 
@@ -114,17 +115,19 @@ Data format:
 Content = CONTENT-TYPE TLV-LENGTH
             ca-prefix
             ca-info
-            [*probe-parameter]
-            certificate
+            [*parameter-key]
             max-validity-period
+            allow-longer-name
+            CertificateV2
 ca-prefix = CA-PREFIX-TYPE TLV-LENGTH
               Name
 ca-info = CA-INFO-TYPE TLV-LENGTH *OCTET
-probe-parameter = PROBE-PARAMETER-TYPE TLV-LENGTH *OCTET
-certificate = CERTIFICATE-TYPE TLV-LENGTH
-                Certificate
+parameter-key = PARAMETER-KEY-TYPE TLV-LENGTH *OCTET
 max-validity-period = MAX-VALIDITY-PERIOD-TYPE TLV-LENGTH
                         nonNegativeInteger
+allow-longer-name = ALLOW-LONGER-NAME-TYPE
+                    TLV-LENGTH ; == 1
+                    nonNegativeInteger
 ```
 
 An example
@@ -133,10 +136,11 @@ An example
 T:Content, L, V:
   T:ca-prefix, L, V:"/ndn/CA"
   T:ca-info, L, V:"NDN Testbed CA"
-  T:probe-parameter, L, V:"email",
-  T:probe-parameter, L, V:"full name"
+  T:parameter-key, L, V:"email",
+  T:parameter-key, L, V:"full name"
   T:max-validity-period, L, V:3600
-  T:certificate, L, V:...
+  T:allow-longer-name, L, V:1
+  T:data, L, V:...
 ```
 
 #### 2.1.3 CA Profile
@@ -145,19 +149,20 @@ The attributes in a CA profile carried by INFO Data packet contains:
 
 * `ca-prefix`, bytes value, the TLV of NDN name of the CA. This name should be reachable to requesters.
 * `ca-info`, string value, a brief introduction of the CA.
-* A number of `probe-parameter`, string value, a list of attributes required by the CA to identify the name for a requester in the PROBE step.
-* `certificate`, bytes value, TLV of the CA's certificate.
+* A number of `parameter-key`, string value, a list of attributes required by the CA to identify the name for a requester in the PROBE step.
 * `max-validity-period`, non negative integer value, maximum allowed validity period of the desired certificate. The unit is second.
+* `allow-longer-name`, 1 byte non negative integer value, the value is either 0 or 1 to indicate whether the CA allow a requester to apply for a longer name than the name associated with this requester's identity.
+* `certificate`, bytes value, TLV of the CA's certificate.
 
 #### 2.1.4 TLV-TYPE Number
 
 | Attribute | TLV-TYPE Number (decimal) |  TLV-TYPE Number (hexadecimal) |
 |:-:|:-:|:-:|
 | ca-prefix | 129 | 81 |
-| ca-info | 128 (non-critical) | 80 |
-| probe-parameter | 130 (non-critical) | 82 |
-| certificate | 131 | 83 |
-| max-validity-period | 133 | 85 |
+| ca-info | 131 | 83 |
+| parameter-key | 133 | 85 |
+| max-validity-period | 135 | 87 |
+| allow-longer-name | 137 | 89 |
 
 ### 2.2 PROBE step
 
@@ -181,20 +186,20 @@ Interest format:
 | Field | Description |
 |:-----|---------------------:|
 | Name | `/<CA-Prefix>/CA/PROBE/<ParameterSha256Digest>` |
-| ApplicationParameters | A list of TLV tuples of `probe-parameter` and `probe-parameter-value` |
+| ApplicationParameters | A list of TLV tuples of `parameter-key` and `parameter-value` |
 | Can Be Prefix | **False** |
 | Must Be Fresh | **True** |
 | Signature | Not required |
 
 ```ASCII
 ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH
-                          *(probe-parameter probe-parameter-value)
-probe-parameter = PROBE-PARAMETER-TYPE TLV-LENGTH *OCTET
-probe-parameter-value = PROBE-PARAMETER-VALUE-TYPE TLV-LENGTH *OCTET
+                          *(parameter-key parameter-value)
+parameter-key = PARAMETER-KEY-TYPE TLV-LENGTH *OCTET
+parameter-value = PARAMETER-VALUE-TYPE TLV-LENGTH *OCTET
 ```
 
-* `probe-parameter`, string value, the same as `probe-parameter` specified in the CA profile.
-* `probe-parameter-value`, string value, the value of each `probe-parameter`.
+* `parameter-key`, string value, the same as `parameter-key` specified in the CA profile.
+* `parameter-value`, string value, the value of each `parameter-key`.
 
 Data format:
 | Field | Description |
@@ -216,10 +221,10 @@ Interest:
 Name: /<CA-Prefix>/CA/PROBE/<ParameterDigest>
 ApplicationParameters:
 {
-  T:probe-parameter, L, V:"email"
-  T:probe-parameter-value, L, V:"zhiyi@cs.ucla.edu"
-  T:probe-parameter, L, V:"full name"
-  T:probe-parameter-value, L, V:"zhiyi zhang"
+  T:parameter-key, L, V:"email"
+  T:parameter-value, L, V:"zhiyi@cs.ucla.edu"
+  T:parameter-key, L, V:"full name"
+  T:parameter-value, L, V:"zhiyi zhang"
 }
 
 Data:
@@ -236,8 +241,7 @@ Signature
 
 | Attribute | TLV-TYPE Number (decimal) |  TLV-TYPE Number (hexadecimal) |
 |:-:|:-:|:-:|
-| probe-parameter | 132 (non-critical) | 84 |
-| probe-parameter-value | 134 (non-critical) | 86 |
+| parameter-key | 139 | 8B |
 
 ### 2.3 NEW step
 
@@ -320,12 +324,12 @@ challenge = CHALLENGE-TYPE
 
 | Attribute | TLV-TYPE Number (decimal) |  TLV-TYPE Number (hexadecimal) |
 |:-:|:-:|:-:|
-| ecdh-pub | 135 | 87 |
-| cert-request | 137 | 89 |
-| salt | 139 | 8B |
-| request-id | 141 | 8D |
-| challenges | 145 | 91 |
-| challenge-id | 147 | 93 |
+| ecdh-pub | 141 | 8D |
+| cert-request | 143 | 8F |
+| salt | 145 | 91 |
+| request-id | 147 | 93 |
+| challenges | 149 | 95 |
+| challenge-id | 151 | 97 |
 
 ### 2.4 CHALLENGE step
 
@@ -360,17 +364,17 @@ initial-vector = INITIAL-VECTOR-TYPE
 encrypted-payload = ENCRYPTED-PAYLOAD-TYPE TLV-LENGTH *OCTET
 ; the plaintext to be encrypted
 plaintext = selected-challenge
-            1*(challenge-parameter challenge-parameter-value)
+            1*(parameter-key parameter-value)
 selected-challenge = SELECTED-CHALLENGE-TYPE TLV-LENGTH *OCTET
-challenge-parameter = CHALLENGE-PARAMETER-TYPE TLV-LENGTH *OCTET
-challenge-parameter-value = CHALLENGE-PARAMETER-VALUE-TYPE TLV-LENGTH *OCTET
+parameter-key = PARAMETER-KEY-TYPE TLV-LENGTH *OCTET
+parameter-value = PARAMETER-VALUE-TYPE TLV-LENGTH *OCTET
 ```
 
 * `initial-vector`, 12 bytes value, the IV for AES GCM encryption.
-* `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains `selected-challenge` and one or more `challenge-parameter`, `challenge-value` pairs
+* `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains `selected-challenge` and one or more `parameter-key`, `challenge-value` pairs
   * `selected-challenge`, string value, the challenge selected by the requester.
-  * `challenge-parameter`, string value, the name of parameter required by the selected challenge
-  * `challenge-parameter-value`, string value, the value of the parameter.
+  * `parameter-key`, string value, the name of parameter required by the selected challenge
+  * `parameter-value`, string value, the value of the parameter.
 
 Data format:
 | Field | Description |
@@ -422,16 +426,14 @@ issued-cert-name = ISSUED-CERT-NAME-TYPE TLV-LENGTH Name
 
 | Attribute | TLV-TYPE Number (decimal) |  TLV-TYPE Number (hexadecimal) |
 |:-:|:-:|:-:|
-| status | 143 | 8F |
-| initial-vector | 149 | 95 |
-| encrypted-payload | 151 | 97 |
-| selected-challenge | 153 | 99 |
-| challenge-parameter | 136 (non-critical) | 88 |
-| challenge-parameter-value | 138 (non-critical) | 8A |
-| challenge-status | 155 | 9B |
-| remaining-tries | 157 | 9D |
-| remaining-time | 159 | 9F |
-| issued-cert-name | 140 (non-critical) | 8C |
+| status | 153 | 99 |
+| initial-vector | 155 | 9B |
+| encrypted-payload | 157 | 9D |
+| selected-challenge | 159 | 9F |
+| challenge-status | 161 | A1 |
+| remaining-tries | 163 | A3 |
+| remaining-time | 165 | A5 |
+| issued-cert-name | 167 | A7 |
 
 ## 3. Error Handling
 
@@ -482,8 +484,8 @@ error-info = ERROR-INFO-TYPE TLV-LENGTH *OCTET
 
 | Attribute | TLV-TYPE Number (decimal) |  TLV-TYPE Number (hexadecimal) |
 |:-:|:-:|:-:|
-| error-code | 161 | A1 |
-| error-info | 142 (non-critical) | 8E |
+| error-code | 169 | A9 |
+| error-info | 171 | AB |
 
 ## 4. New Certificate Application Protocol
 
@@ -515,10 +517,16 @@ From a CA's perspective:
 * NEW. The CA verifies the self-signed certificate from the requester and collects all the available challenges back to the requester.
 * CHALLENGE. According to the challenge selected by the requester, the CA sets up the challenge and verifies the requester's ownership of the identity.
 
-## 4.1 Timers maintained by the CA
+## 4.1 Timers Maintained by CAs
 
 In the NEW step, after the CA sends out the NEW reply, it sets a timer to be 1 minute within which the requester should send the first CHALLENGE interest.
 If there is no incoming Interest from the requester, all state will be removed by the CA.
 
 In the CHALLENGE step, after the CA sends out the first Data packet, the CA will keep the state for the time as defined in `remaining-time` field defined by the challenge selected.
 If the requester cannot finish the challenge within `remaining-time` and `remaining-tries`, the state will be removed by the CA.
+
+## 4.2 Name Assignment
+
+NDNCERT protocol does not put restrictions on whether a CA should allow longer namespace assignment, namely, if a CA permits, a requester can apply for a certificate whose name is longer than its deserved name.
+For example, assuming in PROBE step, a CA replies `/example/alice` to the requester. Then in the NEW step, the requester can apply for a name `/example/alice/phone` if the requester can prove its identity associated with name `/example/alice`.
+
