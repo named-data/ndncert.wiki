@@ -48,7 +48,7 @@ Ongoing Issues
 * Requester or Client. Requester and client are used interchangeably in this document. A requester or a client is the party who wants to get a sub namespace and its corresponding certificate from an Issuer.
 * `<variable>` represents **one or more** name components in an NDN name. For example, `/<ca-prefix>/CA/INFO` refers to `/ndn/edu/ucla/CA/INFO` when CA's name is `/ndn/edu/ucla`.
 * `<timestamp>`, `<version>`, `<segment>`, and `<ParameterSha256Digest>` are **one** name component which contains a timestamp, a version ID, a segment ID, and a SHA256 digest value, respectively. Refer more details of these name components to [NDN naming conventions](https://named-data.net/publications/techreports/ndn-tr-22-2-ndn-memo-naming-conventions/).
-* `<Request-ID>` is **one** name component containing a unique ID to identify the PROBE/application/renewal/revocation request.
+* `<Request-ID>` is **one** generic name component containing a 8 byte unique ID to identify the PROBE/application/renewal/revocation request.
 * Parent namespace and sub namespace are used to refer to relations between the CA's name and a requested name. For example, we call `/example/alice` a child namespace with respect that `/example` is the parent namespace.
 * Signed Interest or Interest Signature. All signed Interest packets appear in this document is supposed to follow the format as defined[signed Interest](https://named-data.net/doc/NDN-packet-spec/0.3/signed-interest.html).
 * TLV encoding. In this document, the TLV encoding of integer, string, and bytes all follow [NDN TLV encoding](https://named-data.net/doc/NDN-packet-spec/0.3/tlv.html).
@@ -291,11 +291,11 @@ Data format:
 | Signature | Signed by CA's identity key |
 
 ```ASCII
-ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH
-                          ecdh-pub
-                          salt
-                          request-id
-                          *challenge
+Content = CONTENT-TYPE TLV-LENGTH
+            ecdh-pub
+            salt
+            request-id
+            *challenge
 ecdh-pub = ECDH-PUB-TYPE
            TLV-LENGTH ; == 65
            65OCTET
@@ -305,9 +305,6 @@ salt = SALT-TYPE
 request-id = REQUEST-ID-TYPE
              TLV-LENGTH ; == 8
              8OCTET
-status = STATUS-TYPE
-         TLV-LENGTH ; == 1
-         OCTET
 challenge = CHALLENGE-TYPE
             TLV-LENGTH
             *OCTET
@@ -316,15 +313,6 @@ challenge = CHALLENGE-TYPE
 * `ecdh-pub`, bytes value, the issuer's ECC public key used for Elliptic-Curve Diffie-Hellman key agreement. The key should be encoded as its raw format without compression. Such a ECC public key should be generated with cryptographically secure pseudo random generator for every NDNCERT session.
 * `salt`, bytes value, 32 bytes value. This value will be used in HKDF (HMAC based Key Derivation Function) to generate the symmetric AES key to encrypt the Interest ApplicationParameters and Data Content used in CHALLENGE step. In HKDF, the info field should be the value of `request-id`.
 * `request-id`, 8 bytes value, unique ID assignment for this request instance.
-* `status`, non negative integer value, the application status code.
-
-  * STATUS_BEFORE_CHALLENGE = 0,
-  * STATUS_CHALLENGE = 1,
-  * STATUS_PENDING = 2,
-  * STATUS_SUCCESS = 3,
-  * STATUS_FAILURE = 4,
-  * STATUS_NOT_STARTED = 5
-
 * `challenge`, string value, the name of a challenge that the requester can choose to prove his identity.
 
 #### 2.3.3 TLV-TYPE Number
@@ -335,7 +323,6 @@ challenge = CHALLENGE-TYPE
 | cert-request | 137 | 89 |
 | salt | 139 | 8B |
 | request-id | 141 | 8D |
-| status | 143 | 8F |
 | challenges | 145 | 91 |
 | challenge-id | 147 | 93 |
 
@@ -367,16 +354,18 @@ ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH
                           initial-vector
                           encrypted-payload
 initial-vector = INITIAL-VECTOR-TYPE
-                 TLV-LENGTH ; == 16
-                 16OCTETS
+                 TLV-LENGTH ; == 12
+                 12OCTET
 encrypted-payload = ENCRYPTED-PAYLOAD-TYPE TLV-LENGTH *OCTET
-; the TLV to be encrypted
+; the plaintext to be encrypted
+plaintext = selected-challenge
+            1*(challenge-parameter challenge-parameter-value)
 selected-challenge = SELECTED-CHALLENGE-TYPE TLV-LENGTH *OCTET
 challenge-parameter = CHALLENGE-PARAMETER-TYPE TLV-LENGTH *OCTET
 challenge-parameter-value = CHALLENGE-PARAMETER-VALUE-TYPE TLV-LENGTH *OCTET
 ```
 
-* `initial-vector`, 16 bytes value, the IV for AES GCM encryption.
+* `initial-vector`, 12 bytes value, the IV for AES GCM encryption.
 * `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains `selected-challenge` and one or more `challenge-parameter`, `challenge-value` pairs
   * `selected-challenge`, string value, the challenge selected by the requester.
   * `challenge-parameter`, string value, the name of parameter required by the selected challenge
@@ -394,10 +383,15 @@ Content = CONTENT-TYPE TLV-LENGTH
             initial-vector
             encrypted-payload
 initial-vector = INITIAL-VECTOR-TYPE
-                 TLV-LENGTH ; == 16
-                 16OCTETS
+                 TLV-LENGTH ; == 12
+                 12OCTET
 encrypted-payload = ENCRYPTED-PAYLOAD-TYPE TLV-LENGTH *OCTET
 ; the TLV to be encrypted
+plaintext = status
+            challenge-status
+            remaining-tries
+            remaining-time
+            [issued-cert-name]
 status = STATUS-TYPE
          TLV-LENGTH ; == 1
          nonNegativeInteger
@@ -406,19 +400,17 @@ remaining-tries = REMAINING-TRIES-TYPE TLV-LENGTH
                     nonNegativeInteger
 remaining-time = REMAINING-TIME-TYPE TLV-LENGTH
                    nonNegativeInteger
-issued-cert-name = ISSUED-CERT-NAME-TYPE TLV-LENGTH *OCTET
+issued-cert-name = ISSUED-CERT-NAME-TYPE TLV-LENGTH Name
 ```
 
-* `initial-vector`, bytes value, the IV for AES GCM encryption.
+* `initial-vector`, 12 bytes value, the IV for AES GCM 128 encryption.
 * `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains following information
-  * `status`: non negative integer value, the application status code.
+  * `status`: non negative integer value, the application status code. In CHALLENGE step, when challenge has not been selected, the status is `STATUS_BEFORE_CHALLENGE`; when challenge has been selected but not finished, the status is `STATUS_CHALLENGE`; when challenge is finished but not yet approved by the CA, the status is `STATUS_PENDING`; when challenge is finished and CA has approved the result, the status is `STATUS_SUCCESS`.
 
     * STATUS_BEFORE_CHALLENGE = 0,
     * STATUS_CHALLENGE = 1,
     * STATUS_PENDING = 2,
     * STATUS_SUCCESS = 3,
-    * STATUS_FAILURE = 4,
-    * STATUS_NOT_STARTED = 5
 
   * `challenge-status`, string value, the challenge status code, specified by the selected challenge implementation.
   * `remaining-tries`, non negative integer value, the remaining times that the requester can send a challenge Interest.
@@ -429,6 +421,7 @@ issued-cert-name = ISSUED-CERT-NAME-TYPE TLV-LENGTH *OCTET
 
 | Attribute | TLV-TYPE Number (decimal) |  TLV-TYPE Number (hexadecimal) |
 |:-:|:-:|:-:|
+| status | 143 | 8F |
 | initial-vector | 149 | 95 |
 | encrypted-payload | 151 | 97 |
 | selected-challenge | 153 | 99 |
@@ -520,3 +513,11 @@ From a CA's perspective:
 * Optional PROBE. When CA has a name assignment policy, the CA needs to explicitly specify the parameters needed for the PROBE in its profile, which can be downloaded through INFO. In the PROBE step, the CA takes the parameters from the requester as input and generate an available name for the requester.
 * NEW. The CA verifies the self-signed certificate from the requester and collects all the available challenges back to the requester.
 * CHALLENGE. According to the challenge selected by the requester, the CA sets up the challenge and verifies the requester's ownership of the identity.
+
+## 4.1 Timers maintained by the CA
+
+In the NEW step, after the CA sends out the NEW reply, it sets a timer to be 1 minute within which the requester should send the first CHALLENGE interest.
+If there is no incoming Interest from the requester, all state will be removed by the CA.
+
+In the CHALLENGE step, after the CA sends out the first Data packet, the CA will keep the state for the time as defined in `remaining-time` field defined by the challenge selected.
+If the requester cannot finish the challenge within `remaining-time` and `remaining-tries`, the state will be removed by the CA.
