@@ -18,11 +18,12 @@ It may subject to future changes after peer reviews.
 Ongoing Issues
 
 * [x] Zhiyi: I added `max-validity-period` in CA profile because a requester require the information to determine the validity period.
-* [ ] Junxiao: TLV evolvability guidelines should be followed by default, unless there's a reason to opt out of TLV evolvability guidelines.
+* [x] Junxiao: TLV evolvability guidelines should be followed by default, unless there's a reason to opt out of TLV evolvability guidelines.
 * [x] Junxiao: Use version + segment in `/<ca-prefix>/CA/INFO` instead of timestamp
 * [x] Junxiao and Davide: Add error response.
 * [x] Junxiao: Use [ABNF](https://tools.ietf.org/html/rfc5234) format for TLV packet format spec
 * [ ] Junxiao: Consider merging "probe-parameter" and "challenge-parameter" into a single "parameter-key" TLV-TYPE, and merging "probe-parameter-value" and "challenge-parameter-value" into a single "parameter-value" TLV-TYPE
+* [ ] Junxiao: Make all the TLV-TYPEs in the first version of NDNCERT 0.3 be critical.
 
 ## Changes
 
