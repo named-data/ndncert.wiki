@@ -311,7 +311,7 @@ challenge = CHALLENGE-TYPE
 ```
 
 * `ecdh-pub`, bytes value, the issuer's ECC public key used for Elliptic-Curve Diffie-Hellman key agreement. The key should be encoded as its raw format without compression. Such a ECC public key should be generated with cryptographically secure pseudo random generator for every NDNCERT session.
-* `salt`, bytes value, 32 bytes value. This value will be used in HKDF (HMAC based Key Derivation Function) to generate the symmetric AES key to encrypt the Interest ApplicationParameters and Data Content used in CHALLENGE step. In HKDF, the info field should be the value of `request-id`.
+* `salt`, bytes value, 32 bytes value. This value will be used in HKDF (HMAC based Key Derivation Function) to generate the symmetric AES key to encrypt the Interest ApplicationParameters and Data Content used in CHALLENGE step. In HKDF, the info field should be the 8 byte value of `request-id` and the hash function will be SHA256.
 * `request-id`, 8 bytes value, unique ID assignment for this request instance.
 * `challenge`, string value, the name of a challenge that the requester can choose to prove his identity.
 
