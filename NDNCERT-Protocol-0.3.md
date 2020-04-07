@@ -481,8 +481,8 @@ error-info = ERROR-INFO-TYPE TLV-LENGTH *OCTET
 
 | Attribute | TLV-TYPE Number (decimal) |  TLV-TYPE Number (hexadecimal) |
 |:-:|:-:|:-:|
-| error-code | 171 | AB |
-| error-info | 173 | AD |
+| error-code | 173 | AD |
+| error-info | 175 | AF |
 
 ## 4. New Certificate Application Protocol
 
@@ -526,4 +526,3 @@ If the requester cannot finish the challenge within `remaining-time` and `remain
 
 NDNCERT protocol does not put restrictions on whether a CA should allow longer namespace assignment, namely, if a CA permits, a requester can apply for a certificate whose name is longer than its deserved name.
 For example, assuming in PROBE step, a CA replies `/example/alice` to the requester. Then in the NEW step, the requester can apply for a name `/example/alice/phone` if the requester can prove its identity associated with name `/example/alice`.
-
