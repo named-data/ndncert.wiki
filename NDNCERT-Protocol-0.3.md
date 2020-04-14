@@ -50,9 +50,10 @@ Ongoing Issues
 * `<variable>` represents **one or more** name components in an NDN name. For example, `/<ca-prefix>/CA/INFO` refers to `/ndn/edu/ucla/CA/INFO` when CA's name is `/ndn/edu/ucla`.
 * `<timestamp>`, `<version>`, `<segment>`, and `<ParameterSha256Digest>` are **one** name component which contains a timestamp, a version ID, a segment ID, and a SHA256 digest value, respectively. Refer more details of these name components to [NDN naming conventions](https://named-data.net/publications/techreports/ndn-tr-22-2-ndn-memo-naming-conventions/).
 * `<Request-ID>` is **one** generic name component containing a 8 byte unique ID to identify the PROBE/application/renewal/revocation request.
-* Parent namespace and sub namespace are used to refer to relations between the CA's name and a requested name. For example, we call `/example/alice` a child namespace with respect that `/example` is the parent namespace.
-* Signed Interest or Interest Signature. All signed Interest packets appear in this document is supposed to follow the format as defined [signed Interest](https://named-data.net/doc/NDN-packet-spec/0.3/signed-interest.html). In NDNCERT, each signed Interest should contain a SignatureNounce and a SignatureTimeStamp.
-* TLV encoding. In this document, the TLV encoding of integer, string, and bytes all follow [NDN TLV encoding](https://named-data.net/doc/NDN-packet-spec/0.3/tlv.html).
+* Parent namespace and sub namespace are used to refer to relations between the CA's name and a requested name. For example, we call `/example/alice` a sub namespace with respect that `/example` is the parent namespace.
+* Signed Interest or Interest Signature. All signed Interest packets appear in this document is supposed to follow the format as defined [signed Interest](https://named-data.net/doc/NDN-packet-spec/0.3/signed-interest.html). In NDNCERT, each signed Interest should contain a SignatureNounce and a SignatureTime.
+* TLV encoding. In this document, all the elements carried by the Interest ApplicationParameters and Data content are encoded using [Type-Length-Value encoding](https://named-data.net/doc/NDN-packet-spec/0.3/tlv.html).
+* The string TLV value fields appear in this specification all assume the use of UTF-8 encoding.
 
 ## 1. Overview
 
@@ -87,7 +88,7 @@ If issuer `/ndn/edu/ucla` allows, Alice can also directly apply for namespace `/
 #### 2.1.1 Specification
 
 A profile file contains this CA's requirement on name assignment, CA's certificate, etc.
-The profile is kept in a Data packet.
+The CA profile is published in Data packets as a segmented object following NDN naming conventions.
 The profile is needed for all the requesters who want to get/renew/revoke certificates from the CA.
 
 Importantly, a requester should already have certain means to authenticate a CA's profile.
@@ -97,7 +98,7 @@ Otherwise, the requester should not trust the profile.
 However, by properly designing an identity verification challenge to be bidirectional (i.e., the CA verifies the requester's identity, while at the same time, the requester also verifies CA's identity), the requester can verify trust the CA in a later step.
 For example, the challenge can be proof of awareness of a shared secret which is only known to the CA and the requester.
 
-A CA INFO Data packet is considered to be static and can be hosted by a repository.
+CA profile Data packets are considered to be static and can be hosted by a repository.
 By using version and segment components, the CA profile can be fetched with [NDN RDR protocol](https://redmine.named-data.net/projects/ndn-tlv/wiki/RDR).
 
 #### 2.1.2 Packet Format
@@ -207,7 +208,7 @@ An example.
 
 ```ASCII
 Interest:
-Name: /ndn/edu/ucla/CA/PROBE/8Y30BV4...
+Name: /ndn/edu/ucla/CA/PROBE/params-sha256=893259d...
 ApplicationParameters:
 {
   T:parameter-key, L, V:"email"
@@ -217,7 +218,7 @@ ApplicationParameters:
 }
 
 Data:
-Name: /ndn/edu/ucla/CA/PROBE/9A39DC3...
+Name: /ndn/edu/ucla/CA/PROBE/params-sha256=893259d...
 Content:
 {
   T:probe-response, L, V:
@@ -247,12 +248,12 @@ If the desired validity period exceeds CA's policy, the certificate request will
 Specifically, the `NotBefore` field and `NotAfter` field in the certificate request should satisfy:
 
 ```C++
-cert-request.NotBefore >= Max(NOW, ca-certificate.NotBefore)
+cert-request.NotBefore >= Max(NOW - 120_s, ca-certificate.NotBefore)
 cert-request.NotBefore < cert-request.NotAfter
 cert-request.NotAfter <= Min(NOW + max-validity-period, ca-certificate.NotAfter)
 ```
 
-where `NOW` is the time when requester generates the certificate request, `ca-certificate` is CA's certificate, `max-validity-period` is the maximum validity period allowed by the CA.
+where `NOW` is the time when requester generates the certificate request, `ca-certificate` is CA's certificate, `max-validity-period` is the maximum validity period allowed by the CA, and `120_s` is not before grace period.
 
 Both the requester and the CA will take self private key and received public key as input and execute ECDH along with HKDF to generate the symmetric key.
 The symmetric key will be used to encrypt the Interest ApplicationParameters and Data Content used in the CHALLENGE.
@@ -327,7 +328,7 @@ In NDNCERT, we have:
 * The `IKM` is the 256 bits result of the ECDH over curve prime256v1 (same as P-256 and secp256r1).
 * The `Salt` is specified in the NEW Data reply from the CA.
 * The `Info` is the 8 byte value of `request-id`.
-* The `L` should be 12 bytes (128 bit) used for AES-GCM-128 encryption in the CHALLENGE step.
+* The `L` should be 16 bytes (128 bit) used for AES-GCM-128 encryption in the CHALLENGE step.
 
 ### 2.4 CHALLENGE step
 
@@ -371,7 +372,7 @@ parameter-value = PARAMETER-VALUE-TYPE TLV-LENGTH *OCTET
 * `initialization-vector`, 12 bytes value, the IV for AES GCM encryption.
 * `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains `selected-challenge` and one or more `parameter-key`, `challenge-value` pairs
   * `selected-challenge`, UTF-8 string value, the challenge selected by the requester.
-  * `parameter-key`, UTF-8 string value, the name of parameter required by the selected challenge
+  * `parameter-key`, UTF-8 string value, the name of a parameter required by the selected challenge
   * `parameter-value`, binary value, the value of the parameter.
 
 Data format:
