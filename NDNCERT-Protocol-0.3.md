@@ -51,7 +51,7 @@ Ongoing Issues
 * `<timestamp>`, `<version>`, `<segment>`, and `<ParameterSha256Digest>` are **one** name component which contains a timestamp, a version ID, a segment ID, and a SHA256 digest value, respectively. Refer more details of these name components to [NDN naming conventions](https://named-data.net/publications/techreports/ndn-tr-22-2-ndn-memo-naming-conventions/).
 * `<Request-ID>` is **one** generic name component containing a 8 byte unique ID to identify the PROBE/application/renewal/revocation request.
 * Parent namespace and sub namespace are used to refer to relations between the CA's name and a requested name. For example, we call `/example/alice` a sub namespace with respect that `/example` is the parent namespace.
-* Signed Interest or Interest Signature. All signed Interest packets appear in this document is supposed to follow the format as defined [signed Interest](https://named-data.net/doc/NDN-packet-spec/0.3/signed-interest.html). In NDNCERT, each signed Interest should contain a SignatureNounce and a SignatureTime.
+* Signed Interest or Interest Signature. All signed Interest packets appear in this document is supposed to follow the format as defined [signed Interest](https://named-data.net/doc/NDN-packet-spec/0.3/signed-interest.html). In NDNCERT, each signed Interest should contain a SignatureNonce and a SignatureTime.
 * TLV encoding. In this document, all the elements carried by the Interest ApplicationParameters and Data content are encoded using [Type-Length-Value encoding](https://named-data.net/doc/NDN-packet-spec/0.3/tlv.html).
 * The string TLV value fields appear in this specification all assume the use of UTF-8 encoding.
 

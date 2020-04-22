@@ -5,13 +5,13 @@ It helps the CA to verify the identity of the client (or optionally help the cli
 
 For the sake for explanation, we define the notations as follows:
 
-* `IN`, the `N`th Interest packet sent by the requester. `I1` is the first CHALLENGE Interest.
-* `DN`, the `N`th Data packet sent by the CA. `D1` is the first CHALLENGE Data.
+* I*n*, the *n*th Interest packet sent by the requester. For example, I1 is the first CHALLENGE Interest.
+* D*n*, the *n*th Data packet sent by the CA. For example, D1 is the first CHALLENGE Data.
 * `selected-challenge`, UTF-8 string of the challenge selected by the requester.
 * `challenge-status`, the UTF-8 string representing the progress of the challenge.
 * `parameter-key`, UTF-8 string representing the name of a parameter required by the selected challenge.
 * `parameter-value`, binary value of the parameter.
-* `CSPRG`, a Cryptographically Secure Pseudo Random Generator.
+* CSPRG, a Cryptographically Secure Pseudo Random Generator.
 
 ## 1. PIN Code Challenge
 
@@ -75,7 +75,7 @@ For the sake for explanation, we define the notations as follows:
 
 * `invalid-credential` will cause decrease of `remaining-tries`
 
-## 4. Proof Of Private Key Challenge (Used for Certificate Renewal)
+## 4. Proof of Private Key Challenge (Used for Certificate Renewal)
 
 ### 4.1 Overview
 
