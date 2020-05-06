@@ -540,12 +540,12 @@ For example, assuming in PROBE step, a CA replies `/example/alice` to the reques
 | challenge | 153 | 99 |
 | status | 155 | 9B |
 | initialization-vector | 157 | 9D |
-| authentication-tag | 159 | 9F |
-| encrypted-payload | 161 | A1 |
-| selected-challenge | 163 | A3 |
-| challenge-status | 165 | A5 |
-| remaining-tries | 167 | A7 |
-| remaining-time | 169 | A9 |
-| issued-cert-name | 171 | AB |
-| error-code | 173 | AD |
-| error-info | 175| AF |
+| encrypted-payload | 159 | 9F |
+| selected-challenge | 161 | A1 |
+| challenge-status | 163 | A3 |
+| remaining-tries | 165 | A5 |
+| remaining-time | 167 | A7 |
+| issued-cert-name | 169 | A9 |
+| error-code | 171 | AB |
+| error-info | 173 | AD |
+| authentication-tag | 175| AF |
