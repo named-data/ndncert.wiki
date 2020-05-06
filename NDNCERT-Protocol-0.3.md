@@ -356,10 +356,14 @@ Interest format:
 ```ASCII
 ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH
                           initialization-vector
+                          authentication-tag
                           encrypted-payload
 initialization-vector = INITIALIZATION-VECTOR-TYPE
                  TLV-LENGTH ; == 12
                  12OCTET
+authentication-tag = AUTHENTICATION_TAG_TYPE
+                 TLV-LENGTH ; == 16
+                 16OCTET
 encrypted-payload = ENCRYPTED-PAYLOAD-TYPE TLV-LENGTH *OCTET
 ; the plaintext to be encrypted
 plaintext = selected-challenge
@@ -370,6 +374,7 @@ parameter-value = PARAMETER-VALUE-TYPE TLV-LENGTH *OCTET
 ```
 
 * `initialization-vector`, 12 bytes value, the IV for AES GCM encryption.
+* `authentication-tag`, 16 bytes value, the authentication tag for AES GCM 128 encryption.
 * `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains `selected-challenge` and one or more `parameter-key`, `challenge-value` pairs
   * `selected-challenge`, UTF-8 string value, the challenge selected by the requester.
   * `parameter-key`, UTF-8 string value, the name of a parameter required by the selected challenge
@@ -386,10 +391,14 @@ Data format:
 ```ASCII
 Content = CONTENT-TYPE TLV-LENGTH
             initialization-vector
+            authentication-tag
             encrypted-payload
 initialization-vector = INITIALIZATION-VECTOR-TYPE
                  TLV-LENGTH ; == 12
                  12OCTET
+authentication-tag = AUTHENTICATION_TAG_TYPE
+                 TLV-LENGTH ; == 16
+                 16OCTET
 encrypted-payload = ENCRYPTED-PAYLOAD-TYPE TLV-LENGTH *OCTET
 ; the TLV to be encrypted
 plaintext = status
@@ -409,6 +418,7 @@ issued-cert-name = ISSUED-CERT-NAME-TYPE TLV-LENGTH Name
 ```
 
 * `initialization-vector`, 12 bytes value, the IV for AES GCM 128 encryption.
+* `authentication-tag`, 16 bytes value, the authentication tag for AES GCM 128 encryption.
 * `encrypted-payload`, bytes value, the AES GCM ciphertext. The encrypted content contains following information
   * `status`: non negative integer value, the application status code. In CHALLENGE step, when challenge has not been selected, the status is `STATUS_BEFORE_CHALLENGE`; when challenge has been selected but not finished, the status is `STATUS_CHALLENGE`; when challenge is finished but not yet approved by the CA, the status is `STATUS_PENDING`; when challenge is finished and CA has approved the result, the status is `STATUS_SUCCESS`.
 
@@ -530,11 +540,12 @@ For example, assuming in PROBE step, a CA replies `/example/alice` to the reques
 | challenge | 153 | 99 |
 | status | 155 | 9B |
 | initialization-vector | 157 | 9D |
-| encrypted-payload | 159 | 9F |
-| selected-challenge | 161 | A1 |
-| challenge-status | 163 | A3 |
-| remaining-tries | 165 | A5 |
-| remaining-time | 167 | A7 |
-| issued-cert-name | 169 | A9 |
-| error-code | 171 | AB |
-| error-info | 173 | AD |
+| authentication-tag | 159 | 9F |
+| encrypted-payload | 161 | A1 |
+| selected-challenge | 163 | A3 |
+| challenge-status | 165 | A5 |
+| remaining-tries | 167 | A7 |
+| remaining-time | 169 | A9 |
+| issued-cert-name | 171 | AB |
+| error-code | 173 | AD |
+| error-info | 175| AF |
