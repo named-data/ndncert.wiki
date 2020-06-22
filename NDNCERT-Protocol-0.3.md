@@ -513,8 +513,8 @@ From a CA's perspective:
 In the NEW step, after the CA sends out the NEW reply, it sets a timer to be 1 minute within which the requester should send the first CHALLENGE interest.
 If there is no incoming Interest from the requester, all state will be removed by the CA.
 
-In the CHALLENGE step, after the CA sends out the first Data packet, the CA will keep the state for the time as defined in `remaining-time` field defined by the challenge selected.
-If the requester cannot finish the challenge within `remaining-time` and `remaining-tries`, the state will be removed by the CA.
+In the CHALLENGE step, after the CA sends out the first Data packet, the CA will keep the state for the time limit defined by the challenge selected.
+If the requester cannot finish the challenge within the time limit, the CA will remove the state.
 
 ### 4.2 Name Assignment
 
