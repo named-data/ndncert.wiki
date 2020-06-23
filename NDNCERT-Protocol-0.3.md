@@ -247,10 +247,10 @@ Interest format:
 | Name | `/<CA-prefix>/CA/NEW/<ParameterSha256Digest>` |
 | CanBePrefix | **False** |
 | MustBeFresh | **True** |
-| ApplicationParameters | `ecdh-pub`,`cert-request` |
-| Signature | Signed by the private key whose public key is going to be certified by the CA |
+| ApplicationParameters | see below |
+| Signature | Signed by the private key corresponding to the cert-request |
 
-```ASCII
+```abnf
 ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH
                         ecdh-pub
                         cert-request
@@ -268,7 +268,7 @@ Data format:
 |:-----|---------------------:|
 | Name | `/<CA-prefix>/CA/NEW/<ParameterSha256Digest>` |
 | FreshnessPeriod | 4 seconds |
-| Content | `ecdh-pub`, `salt`, `request-id`, `status`, A list of `challenge` |
+| Content | see below |
 | Signature | Signed by CA's identity key |
 
 ```abnf
@@ -359,8 +359,8 @@ Interest format:
 | Name | `/<CA-prefix>/CA/CHALLENGE/<Request_ID>/<ParameterSha256Digest>` |
 | CanBePrefix | **False** |
 | MustBeFresh | **True** |
-| ApplicationParameters | `initialization-vector`, `encrypted-payload` |
-| Signature | Signed by the private key whose public key is going to be certified by the CA |
+| ApplicationParameters | see below |
+| Signature | Signed by the private key corresponding to the cert-request |
 
 ```abnf
 ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH
@@ -397,7 +397,7 @@ Data format:
 |:-----|---------------------:|
 | Name | `/<CA-prefix>/CA/CHALLENGE/<Request_ID>/<ParameterSha256Digest>` |
 | FreshnessPeriod | 4 seconds |
-| Content | `initialization-vector`, `encrypted-payload` |
+| Content | see below |
 | Signature | Signed by CA's identity key |
 
 ```abnf
@@ -462,7 +462,7 @@ Data format:
 | Field | Description |
 |:-:|:-:|
 | Name | Same as the Interest name |
-| Content | `error-code`, `error-info` |
+| Content | see below |
 | Signature | Signed by CA's identity key |
 
 ```abnf
@@ -482,8 +482,8 @@ error-info = ERROR-INFO-TYPE TLV-LENGTH *OCTET
 
 | Error Code | PROBE | NEW | CHALLENGE | Definition |
 |:-:|:-:|:-:|:-:|:-:|
-| 1 | ✔️ | ✔️ | ✔️ | Bad Interest Format: the Interest format is incorrect, e.g., no ApplicationParameters  |
-| 2 | ✔️ | ✔️ | ✔️ | Bad Parameter Format: the Interest ApplicationParameters field is not correctly formed. |
+| 1 | ✔️ | ✔️ | ✔️ | Bad Interest Format: the Interest format is incorrect, e.g., no ApplicationParameters.  |
+| 2 | ✔️ | ✔️ | ✔️ | Bad Parameter Format: the ApplicationParameters field is not correctly formed. |
 | 3 | ❌ | ✔️ | ✔️ | Bad Signature or signature info: the Interest carries a invalid signature. |
 | 4 | ✔️ | ✔️ | ✔️ | Invalid parameters: the input from the requester is not expected. |
 | 5 | ❌ | ✔️ | ✔️ | Name not allowed: the requested certificate name cannot be assigned to the requester. |
@@ -503,7 +503,7 @@ Requester                 CA
    |---------PROBE-------->|
    |<----------------------|
    |                       |
-   |---------RENEW-------->|
+   |----------NEW--------->|
    |<----------------------|
    |                       |
    |-------CHALLENGE------>|
@@ -532,8 +532,11 @@ If the requester cannot finish the challenge within the time limit, the CA will 
 
 ### 4.2 Name Assignment
 
-NDNCERT protocol does not put restrictions on whether a CA should allow longer namespace assignment, namely, if a CA permits, a requester can apply for a certificate whose name is longer than its deserved name.
-For example, assuming in PROBE step, a CA replies `/example/alice` to the requester. Then in the NEW step, the requester can apply for a name `/example/alice/phone` if the requester can prove its identity associated with name `/example/alice`.
+A CA may allow longer namespace assignment.
+In other words, if a CA permits, a requester can apply for a certificate whose name is longer than its deserved name.
+
+For example, in the PROBE step, a CA may reply `/example/alice` with `allow-longer-name` indication.
+In the NEW step, the requester may apply for a certificate for the name `/example/alice/phone`, if the requester can prove its identity associated with name `/example/alice`.
 
 ## Appendix A: TLV-TYPE Numbers
 
