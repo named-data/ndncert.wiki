@@ -6,7 +6,7 @@ Authors
 
 Acknowledgement
 
-* Junxiao Shi (https://yoursunny.com/m/)
+* Junxiao Shi ([@yoursunny](https://yoursunny.com/m/))
 * Davide Pesavento (davide.pesavento@nist.gov)
 * Members from [NDN Dev Call](https://named-data.net/codebase/platform/support/mailing-lists/)
 
@@ -336,12 +336,49 @@ In NDNCERT, we have:
 CHALLENGE step is for the requester to prove their identity to the CA.
 Once approved, the CA will issue the certificate for the requester.
 
-During CHALLENGE step, Interest ApplicationParameters and Data Content field of every message is encrypted using the 128-bit AES key derived from the ECDH and HDKF in the NEW step.
-NDNCERT uses AES-GCM-128 algorithm, and utilizes AES-GCM's [Authenticated Encryption with Associated Data (AEAD)](https://tools.ietf.org/html/rfc5116) feature: in the encryption process, besides secret key, nonce, plaintext, there is an additional parameter called associated data.
-The associated data will not be encrypted but will be used for authentication.
-In NDNCERT, we use the request ID as associated data, to cryptographically bind the encryption to a specific request.
+#### 2.4.2 AES-GCM Encryption
 
-#### 2.4.2 Packet Format
+Messages in CHALLENGE step are encrypted with AES-GCM-128 algorithm.
+Encrypted messages are encoded as follows:
+
+```abnf
+encrypted-message = initialization-vector
+                    authentication-tag
+                    encrypted-payload
+initialization-vector = INITIALIZATION-VECTOR-TYPE
+                        TLV-LENGTH ; == 12
+                        12OCTET
+authentication-tag = AUTHENTICATION-TAG-TYPE
+                     TLV-LENGTH ; == 16
+                     16OCTET
+encrypted-payload = ENCRYPTED-PAYLOAD-TYPE TLV-LENGTH *OCTET
+```
+
+The AES key used in CHALLENGE step is derived from the ECDH and HDKF in the NEW step.
+
+AES-GCM supports [Authenticated Encryption with Associated Data (AEAD)](https://tools.ietf.org/html/rfc5116) feature: in the encryption process, besides secret key, nonce, plaintext, there is an additional parameter called associated data.
+The associated data is not encrypted but can be used for authentication.
+NDNCERT uses the request ID as associated data, to cryptographically bind the encryption to a specific request.
+
+Security of AES-GCM depends on choosing a unique initialization vector for every encryption performed with the same key.
+To ensure this requirement is met, the initialization vectors must be constructed as follows:
+
+* Each initialization vector is 96 bits (i.e. 12 octets).
+* The first bit (i.e. most significant bit of the first octet) identifies an entity.
+  This bit should be set to 0 for messages from the requester and 1 for messages from the issuer.
+* The next 63 bits is a nonce.
+  Each entity should generate a random 63-bit nonce at the beginning of the CHALLENGE step, and use it in every message.
+* The last 32 bits is a counter.
+  Each entity should initialize the counter to zero at the beginning of the CHALLENGE step.
+  Then, after encrypting a message of *b* AES blocks, it should increment the counter by *b*.
+  Each AES block is 64 bits, so *b = CEIL(len(plaintext) / 8)*.
+  The counter field is big endian.
+
+Recipient of each message should verify the uniqueness of initialization vectors.
+If a requester detects a violation, it should abort the certificate application process.
+If an issuer detects a violation, it should respond with error message 3.
+
+#### 2.4.3 Packet Format
 
 Interest format:
 | Field | Description |
@@ -353,17 +390,7 @@ Interest format:
 | Signature | Signed by the private key corresponding to the cert-request |
 
 ```abnf
-ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH
-                        initialization-vector
-                        authentication-tag
-                        encrypted-payload
-initialization-vector = INITIALIZATION-VECTOR-TYPE
-                        TLV-LENGTH ; == 12
-                        12OCTET
-authentication-tag = AUTHENTICATION_TAG_TYPE
-                     TLV-LENGTH ; == 16
-                     16OCTET
-encrypted-payload = ENCRYPTED-PAYLOAD-TYPE TLV-LENGTH *OCTET
+ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH encrypted-message
 
 ; the plaintext before encryption
 plaintext = selected-challenge
@@ -378,8 +405,9 @@ parameter-value = PARAMETER-VALUE-TYPE TLV-LENGTH *OCTET
 * `encrypted-payload`, bytes value, the AES GCM ciphertext.
 
 In the plaintext before encryption:
+
 * `selected-challenge`, UTF-8 string value, the challenge selected by the requester.
-* `parameter-key`, UTF-8 string value, the name of a parameter required by the selected challenge
+* `parameter-key`, UTF-8 string value, the name of a parameter required by the selected challenge.
 * `parameter-value`, bytes value, the value of the parameter.
 
 Data format:
@@ -391,17 +419,7 @@ Data format:
 | Signature | Signed by CA's identity key |
 
 ```abnf
-Content = CONTENT-TYPE TLV-LENGTH
-          initialization-vector
-          authentication-tag
-          encrypted-payload
-initialization-vector = INITIALIZATION-VECTOR-TYPE
-                        TLV-LENGTH ; == 12
-                        12OCTET
-authentication-tag = AUTHENTICATION_TAG_TYPE
-                     TLV-LENGTH ; == 16
-                     16OCTET
-encrypted-payload = ENCRYPTED-PAYLOAD-TYPE TLV-LENGTH *OCTET
+Content = CONTENT-TYPE TLV-LENGTH encrypted-message
 
 ; the plaintext before encryption
 plaintext = status
@@ -423,6 +441,7 @@ issued-cert-name = ISSUED-CERT-NAME-TYPE TLV-LENGTH Name
 * `encrypted-payload`, bytes value, the AES GCM ciphertext.
 
 In the plaintext before encryption:
+
 * `status`: non negative integer value, the application status code. See the list below for potential values.
 * `challenge-status`, UTF-8 string value, the challenge status code, specified by the selected challenge implementation.
 * `remaining-tries`, non negative integer value, the remaining times that the requester can send a challenge Interest.
