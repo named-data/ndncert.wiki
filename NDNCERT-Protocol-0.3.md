@@ -584,3 +584,4 @@ In the NEW step, the requester may apply for a certificate for the name `/exampl
 | error-info | 173 | AD |
 | authentication-tag | 175| AF |
 | max-suffix-length | 177 | B1 |
+| cert-to-revoke | 179 | B3 |
