@@ -3,10 +3,10 @@
 Authors
 
 * Zhiyi Zhang (zhiyi@cs.ucla.edu)
+* Junxiao Shi ([@yoursunny](https://yoursunny.com/m/))
 
 Acknowledgement
 
-* Junxiao Shi ([@yoursunny](https://yoursunny.com/m/))
 * Davide Pesavento (davide.pesavento@nist.gov)
 * Members from [NDN Dev Call](https://named-data.net/codebase/platform/support/mailing-lists/)
 
@@ -14,6 +14,10 @@ Note
 
 * NDNCERT protocol v0.3 is for future use and has not been implemented nor deployed.
 It may subject to future changes after peer reviews.
+
+TODO
+
+- [ ] Zhiyi: I added a new type in Config `max-suffix-length` to let CA config the max allowed name components after CA's prefix.
 
 ## Changes
 
@@ -102,11 +106,13 @@ Content = CONTENT-TYPE TLV-LENGTH
           ca-info
           *parameter-key
           max-validity-period
+          max-suffix-length
           ca-certificate
 ca-prefix = CA-PREFIX-TYPE TLV-LENGTH Name
 ca-info = CA-INFO-TYPE TLV-LENGTH *OCTET
 parameter-key = PARAMETER-KEY-TYPE TLV-LENGTH *OCTET
 max-validity-period = MAX-VALIDITY-PERIOD-TYPE TLV-LENGTH NonNegativeInteger
+max-suffix-length = MAX-SUFFIX-LENGTH-TYPE TLV-LENGTH NonNegativeInteger
 ca-certificate = CA-CERTIFICATE-TYPE TLV-LENGTH CertificateV2
 ```
 
@@ -115,6 +121,7 @@ ca-certificate = CA-CERTIFICATE-TYPE TLV-LENGTH CertificateV2
 * A number of `parameter-key`, UTF-8 string value, a list of attributes required by the CA to identify the name for a requester in the PROBE step.
 * `max-validity-period`, non negative integer value, maximum allowed validity period of the desired certificate. The unit is second.
 * `ca-certificate`, bytes value, TLV of the CA's certificate.
+* `max-suffix-length`, non negative integer value, maximum allowed suffix name components after CA's name.
 
 An example
 
@@ -125,6 +132,7 @@ T:Content, L, V:
   T:parameter-key, L, V:"email",
   T:parameter-key, L, V:"full name"
   T:max-validity-period, L, V:3600
+  T:max-suffix-length, L, V:2
   T:ca-certificate, L, V:...
 ```
 
@@ -575,3 +583,4 @@ In the NEW step, the requester may apply for a certificate for the name `/exampl
 | error-code | 171 | AB |
 | error-info | 173 | AD |
 | authentication-tag | 175| AF |
+| max-suffix-length | 177 | B1 |
