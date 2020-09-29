@@ -76,7 +76,7 @@ Interest format:
 | ApplicationParameters | TLV format of value as defined in 2.3.2, replacing `cert-request` with `cert-to-revoke`, certificate to be revoked |
 | Can Be Prefix | **False** |
 | Must Be Fresh | **True** |
-| Signature | Signed by the private key whose public key is going to be certified by the CA  |
+| Signature | No Signatured Required  |
 
 Data format:
 | Field | Description |
