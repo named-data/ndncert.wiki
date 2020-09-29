@@ -52,7 +52,7 @@ From a CA's perspective:
   * the requester already owns a certificate issued by the CA or
   * the requester's ownership of the identity.
 
-## Revocation Protocol
+## REVOKE Protocol
 
 ### Specification
 
