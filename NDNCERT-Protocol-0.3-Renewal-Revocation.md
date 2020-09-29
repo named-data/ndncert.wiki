@@ -1,6 +1,6 @@
 # NDNCERT Protocol 0.3 Renewal and Revocation
 
-## RENEW step
+## RENEW protocol
 
 ### Specification
 
@@ -85,9 +85,9 @@ Data format:
 | Content | TLV format of value as defined in 2.3.2 |
 | Signature | Signed by CA's identity key |
 
-## Renewal Protocol
+## Revocation Protocol
 
-Certificate renewal contains two steps: REVOKE and CHALLENGE.
+Certificate revocation contains two steps: REVOKE and CHALLENGE.
 
 ```ASCII
 Requester                 CA
