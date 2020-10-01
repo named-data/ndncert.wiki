@@ -13,7 +13,7 @@ Data format with PROBE redirection extension:
 |:-----|---------------------:|
 | Name | `/<CA-Prefix>/CA/PROBE/<ParameterSha256Digest>` |
 | FreshnessPeriod | 4 seconds |
-| Content | A list of `probe-response`s and an optional `max-suffix-length` |
+| Content | A list of `probe-response`s or `probe-redirect`s and an optional `max-suffix-length` |
 | Signature | Signed by CA's identity key |
 
 ```abnf
@@ -24,12 +24,12 @@ probe-element = probe-response /
                 probe-redirect
 probe-response = PROBE-RESPONSE-TYPE TLV-LENGTH Name
 probe-redirect = PROBE-REDIRECT-TYPE TLV-LENGTH
-                 Name
+                 ca-prefix
                  digest-of-cert
+ca-prefix = Name TLV-LENGTH name
 digest-of-cert = ParametersSha256DigestComponent TLV-LENGTH digest
 max-suffix-length = MAX-SUFFIX-LENGTH-TYPE TLV-LENGTH NonNegativeInteger
 ```
-
 
 To be more specific, the content carries following information.
 
