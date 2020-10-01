@@ -17,7 +17,8 @@ It may subject to future changes after peer reviews.
 
 TODO
 
-- [ ] Zhiyi: I added a new type in Config `max-suffix-length` to let CA config the max allowed name components after CA's prefix.
+- [ ] Zhiyi: I added a new type `max-suffix-length` to replace `allow-longer-name`. `max-suffix-length` appears in both CA profile and PROBE response. When `max-suffix-length` is not configured, CA does not put any limit on the length of names requested by requesters.
+- [ ] Added `cert-to-revoke` used in certificate revocation.
 
 ## Changes
 
@@ -106,7 +107,7 @@ Content = CONTENT-TYPE TLV-LENGTH
           ca-info
           *parameter-key
           max-validity-period
-          max-suffix-length
+          [max-suffix-length]
           ca-certificate
 ca-prefix = CA-PREFIX-TYPE TLV-LENGTH Name
 ca-info = CA-INFO-TYPE TLV-LENGTH *OCTET
@@ -121,7 +122,7 @@ ca-certificate = CA-CERTIFICATE-TYPE TLV-LENGTH CertificateV2
 * A number of `parameter-key`, UTF-8 string value, a list of attributes required by the CA to identify the name for a requester in the PROBE step.
 * `max-validity-period`, non negative integer value, maximum allowed validity period of the desired certificate. The unit is second.
 * `ca-certificate`, bytes value, TLV of the CA's certificate.
-* `max-suffix-length`, non negative integer value, maximum allowed suffix name components after CA's name.
+* `max-suffix-length`, non negative integer value, maximum allowed suffix name components after CA's name. When `max-suffix-length` is not included, this means the CA has no limit on how many components can be appended after the CA's prefix.
 
 An example
 
@@ -180,17 +181,19 @@ Data format:
 |:-----|---------------------:|
 | Name | `/<CA-Prefix>/CA/PROBE/<ParameterSha256Digest>` |
 | FreshnessPeriod | 4 seconds |
-| Content | A list of `probe-response` |
+| Content | A list of `probe-response`s and an optional `max-suffix-length` |
 | Signature | Signed by CA's identity key |
 
 ```abnf
-Content = CONTENT-TYPE TLV-LENGTH 1*probe-response
-probe-response = PROBE-RESPONSE-TYPE TLV-LENGTH Name [allow-longer-name]
-allow-longer-name = ALLOW-LONGER-NAME-TYPE TLV-LENGTH ;==0
+Content = CONTENT-TYPE TLV-LENGTH
+          1*probe-response
+          [max-suffix-length]
+probe-response = PROBE-RESPONSE-TYPE TLV-LENGTH Name
+max-suffix-length = MAX-SUFFIX-LENGTH-TYPE TLV-LENGTH NonNegativeInteger
 ```
 
-* `probe-response`, bytes value, it contains an NDN `Name` TLV and an optional `allow-longer-name`.
-* `allow-longer-name`, no value, the existence of `allow-longer-name` indicates the CA allow a requester to apply for a longer name than the name listed in CA's PROBE Data packet.
+* `probe-response`, bytes value, it contains an NDN `Name` TLV.
+* `max-suffix-length`, non negative integer value, maximum allowed suffix name components after CA's name. When `max-suffix-length` is not included, this means the CA has no limit on how many components can be appended after the CA's prefix.
 
 An example.
 
@@ -213,7 +216,7 @@ Content:
     T:Name, L, V:/ndn/edu/ucla/zhiyi@cs.ucla.edu
   T:probe-response, L, V:
     T:Name, L, V:/ndn/edu/ucla/zhiyi@cs.ucla.edu
-    T:allow-longer-name, L
+  T:max-suffix-length, L, V:2
 }
 Signature
 ```
@@ -552,8 +555,9 @@ If the requester cannot finish the challenge within the time limit, the CA will 
 A CA may allow longer namespace assignment.
 In other words, if a CA permits, a requester can apply for a certificate whose name is longer than its deserved name.
 
-For example, in the PROBE step, a CA may reply `/example/alice` with `allow-longer-name` indication.
-In the NEW step, the requester may apply for a certificate for the name `/example/alice/phone`, if the requester can prove its identity associated with name `/example/alice`.
+For example, in the PROBE step, a CA `/example` may reply `/example/alice` and `max-suffix-length`=2.
+In this case, the requester can request the provided name `/example/alice` or a longer name like `/example/alice/phone` whose components after CA prefix is less than or equal to 2.
+If `max-suffix-length` does not appear, this means the requester can request a longer name without limit.
 
 ## Appendix A: TLV-TYPE Numbers
 
@@ -566,7 +570,7 @@ In the NEW step, the requester may apply for a certificate for the name `/exampl
 | ca-certificate | 137 | 89 |
 | max-validity-period | 139 | 8B |
 | probe-response | 141 | 8D |
-| allow-longer-name | 143 | 8F |
+| max-suffix-length | 143 | 8F |
 | ecdh-pub | 145 | 91 |
 | cert-request | 147 | 93 |
 | salt | 149 | 95 |
@@ -583,5 +587,4 @@ In the NEW step, the requester may apply for a certificate for the name `/exampl
 | error-code | 171 | AB |
 | error-info | 173 | AD |
 | authentication-tag | 175| AF |
-| max-suffix-length | 177 | B1 |
-| cert-to-revoke | 179 | B3 |
+| cert-to-revoke | 177 | B1 |
