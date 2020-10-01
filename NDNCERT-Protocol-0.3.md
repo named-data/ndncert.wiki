@@ -588,3 +588,4 @@ If `max-suffix-length` does not appear, this means the requester can request a l
 | error-info | 173 | AD |
 | authentication-tag | 175| AF |
 | cert-to-revoke | 177 | B1 |
+| probe-redirect | 179 | B3 |
