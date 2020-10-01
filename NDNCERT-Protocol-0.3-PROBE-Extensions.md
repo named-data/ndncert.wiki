@@ -8,12 +8,28 @@ This extension helps to reduce the workload of the root CA and reduce the out-of
 In PROBE redirection extension, the Interest packet is the same as the one shown in 2.2.2.
 However, the Data packet reply has a different content format.
 
-Data format used in PROBE redirection extension:
+Data format with PROBE redirection extension:
 | Field | Description |
-|:-:|:-:|
+|:-----|---------------------:|
 | Name | `/<CA-Prefix>/CA/PROBE/<ParameterSha256Digest>` |
-| Content | A list of TLV tuples of `ca-prefix` and `digest-of-cert` |
+| FreshnessPeriod | 4 seconds |
+| Content | A list of `probe-response`s and an optional `max-suffix-length` |
 | Signature | Signed by CA's identity key |
+
+```abnf
+Content = CONTENT-TYPE TLV-LENGTH
+          *probe-element
+          [max-suffix-length]
+probe-element = probe-response /
+                probe-redirect
+probe-response = PROBE-RESPONSE-TYPE TLV-LENGTH Name
+probe-redirect = PROBE-REDIRECT-TYPE TLV-LENGTH
+                 Name
+                 digest-of-cert
+digest-of-cert = ParametersSha256DigestComponent TLV-LENGTH digest
+max-suffix-length = MAX-SUFFIX-LENGTH-TYPE TLV-LENGTH NonNegativeInteger
+```
+
 
 To be more specific, the content carries following information.
 
