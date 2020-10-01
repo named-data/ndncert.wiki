@@ -18,25 +18,22 @@ Data format with PROBE redirection extension:
 
 ```abnf
 Content = CONTENT-TYPE TLV-LENGTH
-          *probe-element
+          *probe-response
+          *probe-redirect
           [max-suffix-length]
-probe-element = probe-response /
-                probe-redirect
 probe-response = PROBE-RESPONSE-TYPE TLV-LENGTH Name
 probe-redirect = PROBE-REDIRECT-TYPE TLV-LENGTH
-                 ca-prefix
-                 digest-of-cert
-ca-prefix = Name TLV-LENGTH name
-digest-of-cert = ParametersSha256DigestComponent TLV-LENGTH digest
+                 Name
+                 ParametersSha256DigestComponent
 max-suffix-length = MAX-SUFFIX-LENGTH-TYPE TLV-LENGTH NonNegativeInteger
 ```
 
-To be more specific, the content carries following information.
+To be more specific, the `probe-redirect` carries following information.
 
-* `ca-prefix`, bytes value, the name TLV of sub CA's prefix.
-* `digest-of-cert`, bytes value, the SHA256 digest of sub CA's certificate.
+* `Name`, bytes value, the name TLV of the prefix of the CA that is redirected to.
+* `ParametersSha256DigestComponent`, bytes value, the SHA256 digest of sub CA's certificate, can be directly obtained from CA's certificate Name's last implicit component.
 
-NDNCERT protocol allows more than one sub CAs to be replied in the packet.
+NDNCERT protocol allows more than one `probe-redirect` to be replied in the packet.
 In this case, the requester can decide which sub CA to move on his/her certificate management operations.
 
 ### Sub CA Redirection
@@ -49,7 +46,7 @@ Requester                 CA_1
    |---------PROBE-------->|
    |<----------------------|
                                    CA_2
-   |---------------INFO------------>|
+   |-----Obtain CA Profile (RDR)--->|
    |<-------------------------------|
    |                                |
    |   New Certificate Application  |
