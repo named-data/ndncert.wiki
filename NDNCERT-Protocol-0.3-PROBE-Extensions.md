@@ -28,7 +28,7 @@ max-suffix-length = MAX-SUFFIX-LENGTH-TYPE TLV-LENGTH NonNegativeInteger
 
 To be more specific, the `probe-redirect` carries following information.
 
-* `Name`, bytes value, the **full name** of the certificate of the CA to redirect. This full name includes both the certificate name and an implicit `ParametersSha256DigestComponent`.
+* `Name`, bytes value, the **full name** of the certificate of the CA to redirect. This full name includes both the certificate name and the `ImplicitSha256DigestComponent` which contains the SHA-256 hash value of the whole packet.
 
 NDNCERT protocol allows more than one `probe-redirect` to be replied in the packet.
 In this case, the requester can decide which sub CA to move on his/her certificate management operations.
