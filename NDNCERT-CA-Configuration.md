@@ -31,8 +31,7 @@ Details of each JSON attribute is as follow.
   * (**optional**) ca-info: A readable brief introduction of the CA
   * (**optional**) probe: If a user wants to enforce the PROBE (name assignment process), the user needs to set this value to be a list of JSON attributes in the format of `[JSON attribute]:[JSON attribute]:...:[JSON attribute]`. As an example, if the CA requires the PROBE Interest carries requester's email and full name, the probe should be `email:full-name`.
   * (**required**) supported-challenges: A list of challenges that are supported by the CA
-  * (**optional**) name-assignment: A list of name assignment functions that are used by the CA. The available assignment function types supported are `param`, `hash`, `random`. Param and hash takes NDN-name like formatting, replacing probe parameter key to values. Random is 
-simply a random assignment function.
+  * (**optional**) name-assignment: A list of name assignment functions that are used by the CA. Detail in the section below. 
 
 A CA configuration example:
 ```
@@ -55,3 +54,24 @@ A CA configuration example:
   }
 }
 ```
+
+## Name Assignment 
+The NDNCERT inplementation includes an set of pre-defined name assignment function. The CA operator can also change the code to provide custom assignment functions if needed.
+
+The available assignment function types supported are `param`, `hash`, `random`. 
+  * `param`: Format a name based on the input probe parameters. The config format is similar to the NDN naming. For example, if the provided format is `/group/name`, then the returned name for probe `{group: irl, name: ndncert}` will be `/irl/ndncert`.
+
+  * `hash`: Format a name based on the hash of the input probe parameters. The format is similar to the NDN naming. For example, if the provided format is `/group/name`, then the returned name for probe will be hash of the value of `group` and `name` from the probe.
+
+  * `random`: Format a name by random integer. For any probe, will return a random number as name. 
+
+The configuration also allows for multiple naming suggestions. For example, if use param "/name" and random are both acceptable, 
+then with configuration
+```
+{
+  "param": "/name",
+  "random": ""
+}
+```
+
+Both naming assignment output will be returned in the probe response. 
