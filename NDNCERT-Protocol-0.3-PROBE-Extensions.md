@@ -20,7 +20,6 @@ Data format with PROBE redirection extension:
 Content = CONTENT-TYPE TLV-LENGTH
           *probe-response
           *probe-redirect
-          
 probe-response = PROBE-RESPONSE-TYPE TLV-LENGTH Name [max-suffix-length]
 probe-redirect = PROBE-REDIRECT-TYPE TLV-LENGTH Name
 max-suffix-length = MAX-SUFFIX-LENGTH-TYPE TLV-LENGTH NonNegativeInteger
