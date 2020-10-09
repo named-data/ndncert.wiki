@@ -14,11 +14,8 @@ Note
 
 * NDNCERT protocol v0.3 is for future use and has not been implemented nor deployed.
 It may subject to future changes after peer reviews.
-
-TODO
-
-- [ ] Zhiyi: I added a new type `max-suffix-length` to replace `allow-longer-name`. `max-suffix-length` appears in both CA profile and PROBE response. When `max-suffix-length` is not configured, CA does not put any limit on the length of names requested by requesters.
-- [ ] Added `cert-to-revoke` used in certificate revocation.
+* Zhiyi: Added a new type `max-suffix-length` to replace `allow-longer-name`. `max-suffix-length` appears in both CA profile and PROBE response. When `max-suffix-length` is not configured, CA does not put any limit on the length of names requested by requesters.
+* Added `cert-to-revoke` used in certificate revocation.
 
 ## Changes
 
