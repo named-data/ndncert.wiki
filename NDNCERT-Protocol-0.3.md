@@ -187,8 +187,7 @@ Data format:
 ```abnf
 Content = CONTENT-TYPE TLV-LENGTH
           *probe-response
-          [max-suffix-length]
-probe-response = PROBE-RESPONSE-TYPE TLV-LENGTH Name
+probe-response = PROBE-RESPONSE-TYPE TLV-LENGTH Name [max-suffix-length]
 max-suffix-length = MAX-SUFFIX-LENGTH-TYPE TLV-LENGTH NonNegativeInteger
 ```
 
