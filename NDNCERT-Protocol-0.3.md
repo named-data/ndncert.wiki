@@ -430,9 +430,9 @@ Content = CONTENT-TYPE TLV-LENGTH encrypted-message
 
 ; the plaintext before encryption
 plaintext = status
-            challenge-status
+            [challenge-status
             remaining-tries
-            remaining-time
+            remaining-time]
             [issued-cert-name]
 status = STATUS-TYPE
          TLV-LENGTH ; == 1
@@ -454,6 +454,8 @@ In the plaintext before encryption:
 * `remaining-tries`, non negative integer value, the remaining times that the requester can send a challenge Interest.
 * `remaining-time`, non negative integer value, the remaining time in unit of second for the requester to finish the challenge.
 * `issued-cert-name`, bytes value, **full** name TLV of the certificate issued by the CA for the requester after the challenge has been successfully accomplished.
+
+`challenge-status`, `remaining-tries` and `remaining-time` may be omitted if and only if `status` == SUCCESS or FAILURE, meaning there is no further challenge to be done. `issued-cert-name` should be included only when `status` == SUCCESS.
 
 Possible values of `status` are:
 
