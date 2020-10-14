@@ -104,13 +104,11 @@ Content = CONTENT-TYPE TLV-LENGTH
           ca-info
           *parameter-key
           max-validity-period
-          [max-suffix-length]
           ca-certificate
 ca-prefix = CA-PREFIX-TYPE TLV-LENGTH Name
 ca-info = CA-INFO-TYPE TLV-LENGTH *OCTET
 parameter-key = PARAMETER-KEY-TYPE TLV-LENGTH *OCTET
 max-validity-period = MAX-VALIDITY-PERIOD-TYPE TLV-LENGTH NonNegativeInteger
-max-suffix-length = MAX-SUFFIX-LENGTH-TYPE TLV-LENGTH NonNegativeInteger
 ca-certificate = CA-CERTIFICATE-TYPE TLV-LENGTH CertificateV2
 ```
 
@@ -119,7 +117,6 @@ ca-certificate = CA-CERTIFICATE-TYPE TLV-LENGTH CertificateV2
 * A number of `parameter-key`, UTF-8 string value, a list of attributes required by the CA to identify the name for a requester in the PROBE step.
 * `max-validity-period`, non negative integer value, maximum allowed validity period of the desired certificate. The unit is second.
 * `ca-certificate`, bytes value, TLV of the CA's certificate.
-* `max-suffix-length`, non negative integer value, maximum allowed suffix name components after CA's name. When `max-suffix-length` is not included, this means the CA has no limit on how many components can be appended after the CA's prefix.
 
 An example
 
