@@ -368,14 +368,14 @@ Security of AES-GCM depends on choosing a unique initialization vector for every
 To ensure this requirement is met, the initialization vectors must be constructed as follows:
 
 * Each initialization vector is 96 bits (i.e. 12 octets).
-* The first bit (i.e. most significant bit of the first octet) identifies an entity.
+* The first bit (i.e. the most significant bit of the first octet) identifies the sender.
   This bit should be set to 0 for messages from the requester and 1 for messages from the issuer.
 * The next 63 bits is a nonce.
   Each entity should generate a random 63-bit nonce at the beginning of the CHALLENGE step, and use it in every message.
 * The last 32 bits is a counter.
   Each entity should initialize the counter to zero at the beginning of the CHALLENGE step.
   Then, after encrypting a message of *b* AES blocks, it should increment the counter by *b*.
-  Each AES block is 64 bits, so *b = CEIL(len(plaintext) / 8)*.
+  Each AES block is 128 bits, so *b = CEIL(len(plaintext) / 16)*.
   The counter field is big endian.
 
 Recipient of each message should verify the uniqueness of initialization vectors.
