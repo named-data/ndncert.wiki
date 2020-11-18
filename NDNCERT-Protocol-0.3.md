@@ -89,7 +89,7 @@ Data format:
 | Field | Description |
 |------:|:------------|
 | Name | `/<CA-Prefix>/CA/INFO/<version>/<segment>` |
-| FinalBlockId | Only present in the last segment; same value as the `<segment>` component |
+| Segmented | True |
 | Content | See below |
 | Signature | Signed by the CA's identity key |
 
