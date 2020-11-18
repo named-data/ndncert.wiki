@@ -1,39 +1,34 @@
 # NDN Certificate Management (NDNCERT) Protocol v0.3
 
-Authors
+#### Authors
 
 * Zhiyi Zhang (zhiyi@cs.ucla.edu)
 * Junxiao Shi ([@yoursunny](https://yoursunny.com/m/))
 
-Acknowledgement
+#### Acknowledgements
 
 * Davide Pesavento (davide.pesavento@nist.gov)
 * Members from [NDN Dev Call](https://named-data.net/codebase/platform/support/mailing-lists/)
 
-Note
+#### Notes
 
 * NDNCERT protocol v0.3 is for future use and has not been implemented nor deployed.
 It may subject to future changes after peer reviews.
 * Zhiyi: Added a new type `max-suffix-length` to replace `allow-longer-name`. `max-suffix-length` appears in both CA profile and PROBE response. When `max-suffix-length` is not configured, CA does not put any limit on the length of names requested by requesters.
 * Added `cert-to-revoke` used in certificate revocation.
 
-## Changes
-
-### Major Changes
+## Major changes since v0.2
 
 * Remove DOWNLOAD step
-* Remove `_` from `_PROBE`, `_NEW`, `_CHALLENGE`
+* Drop the underscore (`_`) from _PROBE, _NEW, _CHALLENGE
 * Separate INFO out of PROBE step
 * Add Redirection extension to PROBE step to improve scalability and usability
-* PROBE step become purely informational and there is no more bindings between PROBE and later steps
+* PROBE step become purely informational and there are no more bindings between PROBE and later steps
 * CA can allow its requesters to get multiple certificates under the same identity name for different keys
-* CA can allow its requesters to get certificates of a longer name (sub namespace) than the designated identity name
+* CA can allow its requesters to get certificates of a longer name (sub-namespace) than the designated identity name
+* Replace JSON serialization with a TLV-based format
+* Use uncompressed elliptic curve point representation in ECDH (Elliptic Curve Diffie-Hellman) in NEW step
 * Add error handling
-
-### Minor Changes
-
-* Use TLV to replace JSON text used in PROBE, NEW, and CHALLENGE steps
-* Use uncompressed ECC (Elliptic Curve Cryptography) public key in the ECDH (Elliptic Curve Diffie-Hellman) in NEW step
 
 ## Terminology
 
