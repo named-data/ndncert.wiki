@@ -37,15 +37,15 @@ It may subject to future changes after peer reviews.
 
 ## Terminology
 
-* Issuer or Certificate Authority (CA). Issuer and CA are used interchangeably in this document. An issuer or a CA is the party who owns a namespace and can issue certificates to requesters who want to get a sub namespace from the issuer/CA.
-* Requester or Client. Requester and client are used interchangeably in this document. A requester or a client is the party who wants to get a sub namespace and its corresponding certificate from an Issuer.
+* _Issuer_ or _Certificate Authority_ (CA). An issuer or a CA is the party who owns a namespace and can issue certificates to requesters who want to get a sub-namespace from the issuer/CA. "Issuer" and "CA" are used interchangeably in this document.
+* _Requester_ or _Client_. A requester or a client is the party who wants to get a sub-namespace and its corresponding certificate from an issuer. "Requester" and "client" are used interchangeably in this document.
 * `<variable>` represents **one or more** name components in an NDN name. For example, `/<ca-prefix>/CA/INFO` refers to `/ndn/edu/ucla/CA/INFO` when CA's name is `/ndn/edu/ucla`.
-* `<timestamp>`, `<version>`, `<segment>`, and `<ParameterSha256Digest>` are **one** name component which contains a timestamp, a version ID, a segment ID, and a SHA-256 digest value, respectively. Refer more details of these name components to [NDN naming conventions](https://named-data.net/publications/techreports/ndn-tr-22-2-ndn-memo-naming-conventions/).
-* `<Request-ID>` is **one** generic name component containing a 8 byte unique ID to identify the PROBE/application/renewal/revocation request.
-* Parent namespace and sub namespace are used to refer to relations between the CA's name and a requested name. For example, we call `/example/alice` a sub namespace with respect that `/example` is the parent namespace.
-* Signed Interest or Interest Signature. All signed Interest packets appear in this document is supposed to follow the format as defined [signed Interest](https://named-data.net/doc/NDN-packet-spec/0.3/signed-interest.html). In NDNCERT, each signed Interest should contain a SignatureNonce and a SignatureTime.
-* TLV encoding. In this document, all the elements carried by the Interest ApplicationParameters and Data content are encoded using [Type-Length-Value encoding](https://named-data.net/doc/NDN-packet-spec/0.3/tlv.html).
-* The string TLV value fields appear in this specification all assume the use of UTF-8 encoding.
+* `<timestamp>`, `<version>`, `<segment>`, and `<ParametersSha256Digest>` are **one** name component which contains a timestamp, a version ID, a segment ID, and a SHA-256 digest value, respectively. For more details on these name components, please see [NDN naming conventions](https://named-data.net/publications/techreports/ndn-tr-22-2-ndn-memo-naming-conventions/).
+* `<Request-ID>` is **one** generic name component containing an 8-byte unique ID to identify the PROBE/application/renewal/revocation request.
+* Parent namespace and sub-namespace are used to refer to relations between the CA's name and a requested name. For example, we call `/example/alice` a sub-namespace with respect that `/example` is the parent namespace.
+* _Signed Interest_ or _Interest Signature_. All signed Interest packets that appear in this document must follow the format defined in the [Signed Interest specification](https://named-data.net/doc/NDN-packet-spec/0.3/signed-interest.html). In NDNCERT, each signed Interest should contain a SignatureNonce and a SignatureTime.
+* _TLV encoding_. In this document, all the elements carried by the Interest ApplicationParameters and Data Content are serialized using NDN's [Type-Length-Value encoding](https://named-data.net/doc/NDN-packet-spec/0.3/tlv.html).
+* The string TLV value fields that appear in this specification assume the use of UTF-8 encoding.
 
 ## 1. Overview
 
@@ -65,7 +65,7 @@ For example, with NDNCERT, Alice (as a requester) can get a namespace `/ndn/edu/
 After that, by utilizing NDNCERT protocol, Alice can become an issuer for namespace `/ndn/edu/ucla/alice` and issue names/certificates to her devices, e.g., designating name `/ndn/edu/ucla/alice/working-laptop` to her laptop.
 If issuer `/ndn/edu/ucla` allows, Alice can also directly apply for namespace `/ndn/edu/ucla/alice/working-laptop` for her laptop directly from `/ndn/edu/ucla`.
 
->Note that NDNCERT does not impose any specific trust model or trust anchors.
+Note that NDNCERT does not impose any specific trust model or trust anchors.
 
 ## 2. Packet Specification
 
@@ -73,7 +73,7 @@ If issuer `/ndn/edu/ucla` allows, Alice can also directly apply for namespace `/
 
 #### 2.1.1 Specification
 
-The CA profile specifies a CA's requirement on name assignment, the CA's certificate, and other information.
+The CA profile specifies a CA's requirements on name assignment, the CA's certificate, and other information.
 It is published in Data packets as a segmented object following NDN naming conventions.
 
 Every requester needs to obtain the CA profile before applying for, renewing, or revoking certificates.
@@ -84,19 +84,19 @@ It is also possible to design an identity verification challenge to be bidirecti
 In this case, the requester can provisionally accept the CA profile, and verify the CA's identity in a later step.
 For example, the challenge can require proof of awareness of a shared secret that is only known to the CA and the requester.
 
-CA profile Data packets are static and can be hosted by a repository.
-By using version and segment components, the CA profile can be fetched with [NDN RDR protocol](https://redmine.named-data.net/projects/ndn-tlv/wiki/RDR).
+The CA profile Data packets are static and can be hosted by a repository.
+The CA profile is versioned and segmented, and can be fetched using the [NDN RDR protocol](https://redmine.named-data.net/projects/ndn-tlv/wiki/RDR).
 
 #### 2.1.2 Packet Format
 
 Data format:
 
 | Field | Description |
-|:-:|:-:|
+|------:|:------------|
 | Name | `/<CA-Prefix>/CA/INFO/<version>/<segment>` |
-| FinalBlockId | Only present in the last segment. Same value as the `segment` component |
-| Content | TLV of CA's profile |
-| Signature | Signed by CA's identity key |
+| FinalBlockId | Only present in the last segment; same value as the `<segment>` component |
+| Content | See below |
+| Signature | Signed by the CA's identity key |
 
 ```abnf
 Content = CONTENT-TYPE TLV-LENGTH
@@ -113,12 +113,12 @@ ca-certificate = CA-CERTIFICATE-TYPE TLV-LENGTH CertificateV2
 ```
 
 * `ca-prefix`, bytes value, the TLV of NDN name of the CA. This name should be reachable to requesters.
-* `ca-info`, UTF-8 string value, a brief introduction of the CA.
+* `ca-info`, UTF-8 string value, a brief human-readable description of the CA.
 * A number of `parameter-key`, UTF-8 string value, a list of attributes required by the CA to identify the name for a requester in the PROBE step.
-* `max-validity-period`, non negative integer value, maximum allowed validity period of the desired certificate. The unit is second.
+* `max-validity-period`, non negative integer value, maximum allowed validity period of the desired certificate in seconds.
 * `ca-certificate`, bytes value, TLV of the CA's certificate.
 
-An example
+Example:
 
 ```ASCII
 T:Content, L, V:
@@ -152,12 +152,13 @@ If the requester already knows what names can be used in certificate application
 #### 2.2.2 Packet Format
 
 Interest format:
+
 | Field | Description |
-|:-----|---------------------:|
-| Name | `/<CA-Prefix>/CA/PROBE/<ParameterSha256Digest>` |
-| ApplicationParameters | A list of TLV tuples of `parameter-key` and `parameter-value` |
-| CanBePrefix | **False** |
-| MustBeFresh | **True** |
+|------:|:------------|
+| Name | `/<CA-Prefix>/CA/PROBE/<ParametersSha256Digest>` |
+| CanBePrefix | False |
+| MustBeFresh | True |
+| ApplicationParameters | See below |
 | Signature | Not required |
 
 ```abnf
@@ -171,12 +172,13 @@ parameter-value = PARAMETER-VALUE-TYPE TLV-LENGTH *OCTET
 * `parameter-value`, binary value, the value of each `parameter-key`.
 
 Data format:
+
 | Field | Description |
-|:-----|---------------------:|
-| Name | `/<CA-Prefix>/CA/PROBE/<ParameterSha256Digest>` |
+|------:|:------------|
+| Name | `/<CA-Prefix>/CA/PROBE/<ParametersSha256Digest>` |
 | FreshnessPeriod | 4 seconds |
 | Content | A list of `probe-response`s and an optional `max-suffix-length` |
-| Signature | Signed by CA's identity key |
+| Signature | Signed by the CA's identity key |
 
 ```abnf
 Content = CONTENT-TYPE TLV-LENGTH
@@ -236,12 +238,13 @@ After NEW, a requester can select one challenge among the challenges provided by
 #### 2.3.2 Packet Format
 
 Interest format:
+
 | Field | Description |
-|:-----|---------------------:|
-| Name | `/<CA-prefix>/CA/NEW/<ParameterSha256Digest>` |
-| CanBePrefix | **False** |
-| MustBeFresh | **True** |
-| ApplicationParameters | see below |
+|------:|:------------|
+| Name | `/<CA-prefix>/CA/NEW/<ParametersSha256Digest>` |
+| CanBePrefix | False |
+| MustBeFresh | True |
+| ApplicationParameters | See below |
 | Signature | Signed by the private key corresponding to the cert-request |
 
 ```abnf
@@ -258,12 +261,13 @@ cert-request = CERT-REQUEST-TYPE TLV-LENGTH *OCTET
 * `cert-request`, bytes value, the TLV of a self-signed certificate generated by the requester. It should follow the [NDN certificate format](https://named-data.net/doc/ndn-cxx/0.7.0/specs/certificate-format.html).
 
 Data format:
+
 | Field | Description |
-|:-----|---------------------:|
-| Name | `/<CA-prefix>/CA/NEW/<ParameterSha256Digest>` |
+|------:|:------------|
+| Name | `/<CA-prefix>/CA/NEW/<ParametersSha256Digest>` |
 | FreshnessPeriod | 4 seconds |
-| Content | see below |
-| Signature | Signed by CA's identity key |
+| Content | See below |
+| Signature | Signed by the CA's identity key |
 
 ```abnf
 Content = CONTENT-TYPE TLV-LENGTH
@@ -319,19 +323,19 @@ The ECC curve is prime256v1 (same as NIST P-256 and secp256r1).
 The public key is sent to the other party in `ecdh-pub` field of NEW Interest and NEW Data, encoded as uncompressed format.
 Upon receiving the other party's public key, the requester and the CA each runs the ECDH algorithm to derive a 256-bit shared secret, which is then passed to the HKDF step below.
 
-#### 2.3.5 HMAC based Key Derivation Function (HKDF)
+#### 2.3.5 HMAC-based Key Derivation Function (HKDF)
 
-After ECDH, the requester and the CA each runs HKDF algorithm to generate an 128-bit AES key, for encrypting Interest ApplicationParameters and Data Content during CHALLENGE step.
+After ECDH, the requester and the CA each runs the HKDF algorithm to generate a 128-bit AES key, used for encrypting Interest ApplicationParameters and Data Content during CHALLENGE step.
 
 Following the notation used in [RFC 5869](https://tools.ietf.org/html/rfc5869), we consider the format of HKDF to be `(Hash, IKM, salt, Info, L) -> OKM`.
 
 In NDNCERT, we have:
 
 * The `Hash` function is SHA-256.
-* The `IKM` is the 256 bits result of the ECDH, as described in section 2.3.4.
+* The `IKM` is the 256-bit result of the ECDH, as described in section 2.3.4.
 * The `Salt` is a 32-byte value freshly generated by the CA for each request using a cryptographically secure pseudo random generator, and communicated to the requester in `salt` field of the NEW Data.
 * The `Info` is the 8 byte value of `request-id`.
-* The `L` should be 16 bytes (128 bit) used for AES-GCM-128 encryption in the CHALLENGE step.
+* The `L` should be 16 bytes (128 bit).
 
 ### 2.4 CHALLENGE step
 
@@ -342,7 +346,7 @@ Once approved, the CA will issue the certificate for the requester.
 
 #### 2.4.2 AES-GCM Encryption
 
-Messages in CHALLENGE step are encrypted with AES-GCM-128 algorithm.
+Messages in CHALLENGE step are encrypted with AES-GCM-128.
 Encrypted messages are encoded as follows:
 
 ```abnf
@@ -384,12 +388,13 @@ If an issuer detects a violation, it should respond with error message 3.
 #### 2.4.3 Packet Format
 
 Interest format:
+
 | Field | Description |
-|:-----|---------------------:|
-| Name | `/<CA-prefix>/CA/CHALLENGE/<Request_ID>/<ParameterSha256Digest>` |
-| CanBePrefix | **False** |
-| MustBeFresh | **True** |
-| ApplicationParameters | see below |
+|------:|:------------|
+| Name | `/<CA-prefix>/CA/CHALLENGE/<Request-ID>/<ParametersSha256Digest>` |
+| CanBePrefix | False |
+| MustBeFresh | True |
+| ApplicationParameters | See below |
 | Signature | Signed by the private key corresponding to the cert-request |
 
 ```abnf
@@ -414,12 +419,13 @@ In the plaintext before encryption:
 * `parameter-value`, bytes value, the value of the parameter.
 
 Data format:
+
 | Field | Description |
-|:-----|---------------------:|
-| Name | `/<CA-prefix>/CA/CHALLENGE/<Request_ID>/<ParameterSha256Digest>` |
+|------:|:------------|
+| Name | `/<CA-prefix>/CA/CHALLENGE/<Request-ID>/<ParametersSha256Digest>` |
 | FreshnessPeriod | 4 seconds |
-| Content | see below |
-| Signature | Signed by CA's identity key |
+| Content | See below |
+| Signature | Signed by the CA's identity key |
 
 ```abnf
 Content = CONTENT-TYPE TLV-LENGTH encrypted-message
@@ -427,8 +433,8 @@ Content = CONTENT-TYPE TLV-LENGTH encrypted-message
 ; the plaintext before encryption
 plaintext = status
             [challenge-status
-            remaining-tries
-            remaining-time]
+             remaining-tries
+             remaining-time]
             [issued-cert-name]
 status = STATUS-TYPE
          TLV-LENGTH ; == 1
@@ -473,11 +479,12 @@ When there is an error in the CHALLENGE step, the CA will abort the application 
 ### 3.1 Error Message Data Packet Format
 
 Data format:
+
 | Field | Description |
-|:-:|:-:|
-| Name | Same as the Interest name |
-| Content | see below |
-| Signature | Signed by CA's identity key |
+|------:|:------------|
+| Name | Same as the Interest's name |
+| Content | See below |
+| Signature | Signed by the CA's identity key |
 
 ```abnf
 Content = CONTENT-TYPE TLV-LENGTH
@@ -498,10 +505,10 @@ error-info = ERROR-INFO-TYPE TLV-LENGTH *OCTET
 |:-:|:-:|:-:|:-:|:-:|
 | 1 | ✔️ | ✔️ | ✔️ | Bad Interest Format: the Interest format is incorrect, e.g., no ApplicationParameters.  |
 | 2 | ✔️ | ✔️ | ✔️ | Bad Parameter Format: the ApplicationParameters field is not correctly formed. |
-| 3 | ❌ | ✔️ | ✔️ | Bad Signature or signature info: the Interest carries a invalid signature. |
+| 3 | ❌ | ✔️ | ✔️ | Bad Signature or signature info: the Interest carries an invalid signature. |
 | 4 | ✔️ | ✔️ | ✔️ | Invalid parameters: the input from the requester is not expected. |
 | 5 | ❌ | ✔️ | ✔️ | Name not allowed: the requested certificate name cannot be assigned to the requester. |
-| 6 | ❌ | ✔️ | ❌ | Bad ValidityPeriod: requested certificate has a erroneous validity period, e.g., too long time. |
+| 6 | ❌ | ✔️ | ❌ | Bad ValidityPeriod: requested certificate has an erroneous validity period, e.g., too long time. |
 | 7 | ❌ | ❌ | ✔️ | Run out of tries: the requester failed to complete the challenge within allowed number of attempts. |
 | 8 | ❌ | ❌ | ✔️ | Run out of time: the requester failed to complete the challenge within time limit. |
 | 9 | ✔️ | ❌ | ❌ | No Available Names: the CA finds there is no namespaces available based on the PROBE parameters provided. |
