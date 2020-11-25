@@ -425,14 +425,18 @@ Data format:
 Content = CONTENT-TYPE TLV-LENGTH encrypted-message
 
 ; the plaintext before encryption
-plaintext = status
-            [challenge-status
-             remaining-tries
-             remaining-time]
-            [issued-cert-name]
-status = STATUS-TYPE
-         TLV-LENGTH ; == 1
-         NonNegativeInteger
+plaintext = plaintext-success | plaintext-failure | plaintext-challenge
+plaintext-success = status ; =3
+                    [challenge-status]
+                    issued-cert-name
+plaintext-failure = status ; =4
+                    [challenge-status]
+plaintext-challenge = status ; =1
+                      challenge-status
+                      remaining-tries
+                      remaining-time
+                      *(parameter-key parameter-value)
+status = STATUS-TYPE TLV-LENGTH NonNegativeInteger
 challenge-status = CHALLENGE-STATUS-TYPE TLV-LENGTH *OCTET
 remaining-tries = REMAINING-TRIES-TYPE TLV-LENGTH NonNegativeInteger
 remaining-time = REMAINING-TIME-TYPE TLV-LENGTH NonNegativeInteger
@@ -446,12 +450,12 @@ issued-cert-name = ISSUED-CERT-NAME-TYPE TLV-LENGTH Name
 In the plaintext before encryption:
 
 * `status`: non negative integer value, the application status code. See the list below for potential values.
-* `challenge-status`, UTF-8 string value, the challenge status code, specified by the selected challenge implementation.
-* `remaining-tries`, non negative integer value, the remaining times that the requester can send a challenge Interest.
-* `remaining-time`, non negative integer value, the remaining time in unit of second for the requester to finish the challenge.
-* `issued-cert-name`, bytes value, **full** name TLV of the certificate issued by the CA for the requester after the challenge has been successfully accomplished.
-
-`challenge-status`, `remaining-tries` and `remaining-time` may be omitted if and only if `status` == SUCCESS or FAILURE, meaning there is no further challenge to be done. `issued-cert-name` should be included only when `status` == SUCCESS.
+* `challenge-status`: UTF-8 string value, the challenge status code, specified by the selected challenge implementation.
+* `remaining-tries`: non negative integer value, the remaining times that the requester can send a challenge Interest.
+* `remaining-time`: non negative integer value, the remaining time in unit of second for the requester to finish the challenge.
+* `parameter-key`, UTF-8 string value, the name of a parameter required by the selected challenge.
+* `parameter-value`, bytes value, the value of the parameter.
+* `issued-cert-name`: bytes value, **full** name TLV of the certificate issued by the CA for the requester after the challenge has been successfully accomplished.
 
 Possible values of `status` are:
 
@@ -459,6 +463,7 @@ Possible values of `status` are:
 * 1: `STATUS_CHALLENGE`, the challenge is in progress.
 * 2: `STATUS_PENDING`, the challenge is finished, but not yet approved by the CA.
 * 3: `STATUS_SUCCESS`, the challenge is finished, and the CA has approved the result.
+* 4: `STATUS_FAILURE`, the challenge has failed.
 
 ## 3. Error Handling
 
