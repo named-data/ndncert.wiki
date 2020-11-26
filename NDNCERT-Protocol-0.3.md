@@ -425,13 +425,13 @@ Data format:
 Content = CONTENT-TYPE TLV-LENGTH encrypted-message
 
 ; the plaintext before encryption
-plaintext = plaintext-success | plaintext-failure | plaintext-challenge
-plaintext-success = status ; =3
+plaintext = plaintext-success / plaintext-failure / plaintext-challenge
+plaintext-success = status ; ==3
                     [challenge-status]
                     issued-cert-name
-plaintext-failure = status ; =4
+plaintext-failure = status ; ==4
                     [challenge-status]
-plaintext-challenge = status ; =1
+plaintext-challenge = status ; ==1
                       challenge-status
                       remaining-tries
                       remaining-time
