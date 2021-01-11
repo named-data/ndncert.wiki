@@ -106,7 +106,7 @@ max-validity-period = MAX-VALIDITY-PERIOD-TYPE TLV-LENGTH NonNegativeInteger
 ca-certificate = CA-CERTIFICATE-TYPE TLV-LENGTH CertificateV2
 ```
 
-* `ca-prefix`, bytes value, the TLV of NDN name of the CA. This name should be reachable to requesters.
+* `ca-prefix`, bytes value, the TLV of NDN name of the CA. This name should be reachable to requesters. Note that the component `CA` is added by the NDNCERT protocol. Therefore, there is no need to include `CA` in the ca-prefix in the configuration file nor in the key name.
 * `ca-info`, UTF-8 string value, a brief human-readable description of the CA.
 * A number of `parameter-key`, UTF-8 string value, a list of attributes required by the CA to identify the name for a requester in the PROBE step.
 * `max-validity-period`, non negative integer value, maximum allowed validity period of the desired certificate in seconds.
@@ -116,7 +116,7 @@ Example:
 
 ```ASCII
 T:Content, L, V:
-  T:ca-prefix, L, V:"/ndn/CA"
+  T:ca-prefix, L, V:"/ndn"
   T:ca-info, L, V:"NDN Testbed CA"
   T:parameter-key, L, V:"email",
   T:parameter-key, L, V:"full name"
