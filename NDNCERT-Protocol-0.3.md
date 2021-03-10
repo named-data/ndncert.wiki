@@ -429,6 +429,7 @@ plaintext = plaintext-success / plaintext-failure / plaintext-challenge
 plaintext-success = status ; ==3
                     [challenge-status]
                     issued-cert-name
+                    [ForwardingHint]
 plaintext-failure = status ; ==4
                     [challenge-status]
 plaintext-challenge = status ; ==1
@@ -441,6 +442,7 @@ challenge-status = CHALLENGE-STATUS-TYPE TLV-LENGTH *OCTET
 remaining-tries = REMAINING-TRIES-TYPE TLV-LENGTH NonNegativeInteger
 remaining-time = REMAINING-TIME-TYPE TLV-LENGTH NonNegativeInteger
 issued-cert-name = ISSUED-CERT-NAME-TYPE TLV-LENGTH Name
+; ForwardingHint is defined in NDN Packet Format.
 ```
 
 * `initialization-vector`, 12 bytes value, the IV for AES GCM encryption.
@@ -456,6 +458,7 @@ In the plaintext before encryption:
 * `parameter-key`, UTF-8 string value, the name of a parameter required by the selected challenge.
 * `parameter-value`, bytes value, the value of the parameter.
 * `issued-cert-name`: bytes value, **full** name TLV of the certificate issued by the CA for the requester after the challenge has been successfully accomplished.
+* `ForwardingHint`: a forwarding hint required for certificate retrieval. If present, it must be used when retrieving the issued certificate.
 
 Possible values of `status` are:
 
