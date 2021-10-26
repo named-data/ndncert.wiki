@@ -1,4 +1,4 @@
-# NDN Certificate Management Protocol (NDNCERT) v0.2
+# NDN Certificate Management Protocol v0.2 (Obsolete)
 
 * [1. Overview](#1-overview)
 * [2. Certificate Issuance](#2-certificate-issuance)
