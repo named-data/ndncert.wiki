@@ -1,21 +1,14 @@
-# NDN Certificate Management (NDNCERT) Protocol v0.3
+# NDN Certificate Management Protocol v0.3
 
-#### Authors
+### Authors
 
 * Zhiyi Zhang (zhiyi@cs.ucla.edu)
-* Junxiao Shi ([@yoursunny](https://yoursunny.com/m/))
+* Junxiao Shi ([@yoursunny](https://github.com/yoursunny))
+* Davide Pesavento ([@Pesa](https://github.com/Pesa))
 
-#### Acknowledgements
+### Acknowledgements
 
-* Davide Pesavento (davide.pesavento@nist.gov)
-* Members from [NDN Dev Call](https://named-data.net/codebase/platform/support/mailing-lists/)
-
-#### Notes
-
-* NDNCERT protocol v0.3 is for future use and has not been implemented nor deployed.
-It may subject to future changes after peer reviews.
-* Zhiyi: Added a new type `max-suffix-length` to replace `allow-longer-name`. `max-suffix-length` appears in both CA profile and PROBE response. When `max-suffix-length` is not configured, CA does not put any limit on the length of names requested by requesters.
-* Added `cert-to-revoke` used in certificate revocation.
+Alex Afanasyev, Lixia Zhang, Kerry McKay, and all participants of the NDN Platform Call who contributed comments, suggestions, and improvements.
 
 ## Major changes since v0.2
 
