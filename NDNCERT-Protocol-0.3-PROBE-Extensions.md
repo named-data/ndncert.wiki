@@ -32,6 +32,8 @@ To be more specific, the `probe-redirect` carries following information.
 NDNCERT protocol allows more than one `probe-redirect` to be replied in the packet.
 In this case, the requester can decide which sub CA to move on his/her certificate management operations.
 
+With the probe extension, the `No Available Name` error packet is only replied when there is neither probe response nor probe redirect from the CA. 
+
 ### Sub CA Redirection
 
 Utilizing PROBE redirection extension, a CA can redirect its requesters to a sub CA.
