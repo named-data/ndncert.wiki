@@ -75,3 +75,31 @@ then with configuration
 ```
 
 Both naming assignment output will be returned in the probe response. 
+
+## Redirection
+The NDNCERT inplementation includes an set of pre-defined redirection condition function. The CA operator can also change the code to provide custom Sub-CA redirection if needed, which are returned to client with the probe extension. 
+
+The available assignment function types supported are `param`. 
+  * `param`: Format a name based on the input probe parameters. The config format is similar to the NDN naming. For example, if the provided format is `group=irl&name=ndncert`, then the returned name for probe `{group: irl, name: ndncert}` will be redirected to the given site.
+
+The configuration also allows for multiple redirection suggestions. For example, if use param "/name" and random are both acceptable, 
+then with configuration
+```
+"redirect-to":
+  [
+      {
+        "ca-prefix": "/ndn/edu/ucla",
+        "certificate": "..."
+        "predicate-type": "param",
+        "predicate-param": "site=cs.ucla.edu"
+      },
+      {
+        "ca-prefix": "/ndn/edu/ucla/cs",
+        "certificate": "..."
+        "predicate-type": "param",
+        "predicate-param": "site=cs.ucla.edu"
+      }
+  ]
+```
+
+Both redirection will be evaluated and will be returned in the probe response with extension. 
