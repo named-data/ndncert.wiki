@@ -91,7 +91,7 @@ then with configuration
         "ca-prefix": "/ndn/edu/ucla",
         "certificate": "..."
         "predicate-type": "param",
-        "predicate-param": "site=cs.ucla.edu"
+        "predicate-param": "site=ucla.edu"
       },
       {
         "ca-prefix": "/ndn/edu/ucla/cs",
