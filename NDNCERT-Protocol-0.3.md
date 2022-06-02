@@ -114,7 +114,6 @@ T:Content, L, V:
   T:parameter-key, L, V:"email",
   T:parameter-key, L, V:"full name"
   T:max-validity-period, L, V:3600
-  T:max-suffix-length, L, V:2
   T:ca-certificate, L, V:...
 ```
 
@@ -150,7 +149,7 @@ Interest format:
 
 ```abnf
 ApplicationParameters = APPLICATION-PARAMETERS-TYPE TLV-LENGTH
-                          *(parameter-key parameter-value)
+                        *(parameter-key parameter-value)
 parameter-key = PARAMETER-KEY-TYPE TLV-LENGTH *OCTET
 parameter-value = PARAMETER-VALUE-TYPE TLV-LENGTH *OCTET
 ```
@@ -168,8 +167,7 @@ Data format:
 | Signature | Signed by the CA's identity key |
 
 ```abnf
-Content = CONTENT-TYPE TLV-LENGTH
-          *probe-response
+Content = CONTENT-TYPE TLV-LENGTH *probe-response
 probe-response = PROBE-RESPONSE-TYPE TLV-LENGTH Name [max-suffix-length]
 max-suffix-length = MAX-SUFFIX-LENGTH-TYPE TLV-LENGTH NonNegativeInteger
 ```
@@ -177,10 +175,9 @@ max-suffix-length = MAX-SUFFIX-LENGTH-TYPE TLV-LENGTH NonNegativeInteger
 * `probe-response`, bytes value, it contains an NDN `Name` TLV.
 * `max-suffix-length`, non negative integer value, maximum allowed suffix name components after CA's name. When `max-suffix-length` is not included, this means the CA has no limit on how many components can be appended after the CA's prefix.
 
-An example.
+Example Interest:
 
 ```ASCII
-Interest:
 Name: /ndn/edu/ucla/CA/PROBE/params-sha256=893259d...
 ApplicationParameters:
 {
@@ -189,8 +186,11 @@ ApplicationParameters:
   T:parameter-key, L, V:"full name"
   T:parameter-value, L, V:"zhiyi zhang"
 }
+```
 
-Data:
+Example Data:
+
+```ASCII
 Name: /ndn/edu/ucla/CA/PROBE/params-sha256=893259d...
 Content:
 {
@@ -200,7 +200,6 @@ Content:
     T:Name, L, V:/ndn/edu/ucla/zhiyi@cs.ucla.edu
   T:max-suffix-length, L, V:2
 }
-Signature
 ```
 
 ### 2.3 NEW step
@@ -288,18 +287,18 @@ The CA verifies that the ValidityPeriod does not violate the CA's policy; otherw
 
 Specifically, the `NotBefore` field and `NotAfter` field in the certificate request should satisfy:
 
-```C++
-cert-request.NotBefore >= Max(NOW - 120_s, ca-certificate.NotBefore)
-cert-request.NotBefore < cert-request.NotAfter
-cert-request.NotAfter <= Min(NOW + max-validity-period, ca-certificate.NotAfter)
+```
+request.NotBefore < request.NotAfter
+request.NotBefore >= max(now - 120s, ca-certificate.NotBefore)
+request.NotAfter <= min(now + max-validity-period, ca-certificate.NotAfter)
 ```
 
-in which
+where:
 
-* `NOW` is the current time.
+* `now` is the current time.
 * `ca-certificate` is the CA's certificate.
 * `max-validity-period` is the maximum validity period allowed by the CA, as specified in the CA profile.
-* `120_s` is a grace period to adjust for potential clock skew between the requester and the CA.
+* `120s` is a grace period to adjust for potential clock skew between the requester and the CA.
 
 #### 2.3.4 Elliptic-Curve Diffie-Hellman (ECDH) Key Agreement
 
@@ -483,8 +482,8 @@ Data format:
 
 ```abnf
 Content = CONTENT-TYPE TLV-LENGTH
-            error-code
-            error-info
+          error-code
+          error-info
 error-code = ERROR-CODE-TYPE
              TLV-LENGTH ; == 1
              NonNegativeInteger
@@ -538,7 +537,7 @@ From a CA's perspective:
 2. NEW. The CA verifies the self-signed certificate from the requester and collects all the available challenges back to the requester.
 3. CHALLENGE. According to the challenge selected by the requester, the CA sets up the challenge and verifies the requester's ownership of the identity.
 
-### 4.1 Timers Maintained by CAs
+### 4.1 Timers Maintained by the CA
 
 In the NEW step, after the CA sends out the NEW reply, it sets a timer to be 1 minute within which the requester should send the first CHALLENGE interest.
 If there is no incoming Interest from the requester, all state will be removed by the CA.
