@@ -357,13 +357,13 @@ NDNCERT uses the request ID as associated data, to cryptographically bind the en
 Security of AES-GCM depends on choosing a unique initialization vector for every encryption performed with the same key.
 To ensure this requirement is met, the initialization vectors must be constructed as follows:
 
-* Each initialization vector is 96 bits (i.e. 12 octets).
+* Each initialization vector is 96 bits (12 octets).
 * The first 64 bits is a random value.
   Each entity should independently generate this value at the beginning of the CHALLENGE step, and use it in every message.
 * The last 32 bits is a counter.
   Each entity should initialize the counter to zero at the beginning of the CHALLENGE step.
-  Then, after encrypting a message of *b* AES blocks, it should increment the counter by *b*.
-  Each AES block is 128 bits, so *b = CEIL(len(plaintext) / 16)*.
+  Then, after encrypting a message of $b$ AES blocks, it should increment the counter by $b$.
+  Each AES block is 128 bits, so $b = \lceil\frac{\mbox{plaintext length}}{16}\rceil$.
   The counter field is big endian.
 
 Recipient of each message should verify the uniqueness of initialization vectors.
