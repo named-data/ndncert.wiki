@@ -114,3 +114,31 @@ For the sake for explanation, we define the notations as follows:
    Even if some of these validations could have occurred in step 2, the CA cannot return an error at that step.
 
    If the challenge successes, the CA continues to certificate issuance step as defined in the main NDNCERT protocol.
+
+## 4. DNS Challenge
+
+### 4.1 Overview
+
+* Challenge ID: `dns`
+* Description: The CA requires the requester to prove domain ownership by creating a DNS TXT record containing a challenge token.
+* Required round trips: 2
+* Require out-of-band operations: yes
+* Mutual Verification: no
+* Time limit: CA defined (e.g., 300 seconds)
+* Allowed number of attempts: CA defined (e.g., 3)
+
+### 4.2 Challenge Specification
+
+| Message | Payload | Description |
+| --- | --- | --- |
+| I1 | `selected-challenge`=`dns`, `parameter-key`=`domain`, `parameter-value`=`example.com` | The requester selects the DNS challenge and provides the domain name they want to validate. |
+| D1 | `challenge-status`=`need-record` or error `INVALID_PARAMETER` | After receiving I1 and verifying the domain name format against standard RFC 1123 criteria, the CA generates a unique challenge token and replies D1. D1 includes `parameter-key`=`record-name` with `parameter-value`=`_ndncert-challenge.example.com` and `parameter-key`=`expected-value` with `parameter-value`=`<challenge-token>`. If the domain format is invalid, the CA responds with an `INVALID_PARAMETER` error to ask the requester to resend I1. |
+| I2 | `parameter-key`=`confirmation`, `parameter-value`=`ready` (UTF-8 String Value) | After receiving D1, the requester should create the DNS TXT record using the provided record name and challenge token through out-of-band means, and then send an Interest packet confirming it is ready. |
+| D2 | `challenge-status`=`success` or `wrong-record` | After receiving I2, the CA performs a DNS lookup to verify the TXT record. If the returned record matches the token, the challenge succeeds; otherwise, it replies `wrong-record` and allows the requester to repeat I2 until running out of tries or time. |
+
+* `<challenge-token>` is computed as `SHA256(random-secret + "." + SHA256(requester-public-key))`.
+* The DNS TXT record can be set with any reasonable TTL (e.g., 300 seconds).
+* `INVALID_PARAMETER` will cause the challenge to fail immediately.
+* `wrong-record` will cause a decrease of `remaining-tries`.
+* `OUT_OF_TRIES` and `OUT_OF_TIME` will result in challenge failure if the limits are exhausted.
+
