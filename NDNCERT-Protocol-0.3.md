@@ -10,19 +10,6 @@
 
 Alex Afanasyev, Lixia Zhang, Kerry McKay, and all participants of the NDN Platform Call who contributed comments, suggestions, and improvements.
 
-## Major changes since v0.2
-
-* Remove DOWNLOAD step
-* Drop the underscore (`_`) from _PROBE, _NEW, _CHALLENGE
-* Separate INFO out of PROBE step
-* Add Redirection extension to PROBE step to improve scalability and usability
-* PROBE step become purely informational and there are no more bindings between PROBE and later steps
-* CA can allow its requesters to get multiple certificates under the same identity name for different keys
-* CA can allow its requesters to get certificates of a longer name (sub-namespace) than the designated identity name
-* Replace JSON serialization with a TLV-based format
-* Use uncompressed elliptic curve point representation in ECDH (Elliptic Curve Diffie-Hellman) in NEW step
-* Add error handling
-
 ## Terminology
 
 * _Issuer_ or _Certificate Authority_ (CA). An issuer or a CA is the party who owns a namespace and can issue certificates to requesters who want to get a sub-namespace from the issuer/CA. "Issuer" and "CA" are used interchangeably in this document.
@@ -584,3 +571,16 @@ If `max-suffix-length` does not appear, this means the requester can request a l
 | authentication-tag | 175| AF |
 | cert-to-revoke | 177 | B1 |
 | probe-redirect | 179 | B3 |
+
+## Appendix B: Major changes since v0.2
+
+* Removed DOWNLOAD step.
+* Dropped the underscore (`_`) from _PROBE, _NEW, _CHALLENGE.
+* Separated INFO out of PROBE step.
+* Added Redirection extension to PROBE step to improve scalability and usability.
+* PROBE step is now purely informational and there are no more bindings between PROBE and later steps.
+* CA may allow its requesters to get multiple certificates under the same identity name for different keys.
+* CA may allow its requesters to get certificates of a longer name (sub-namespace) than the designated identity name.
+* Replaced JSON serialization with a TLV-based format.
+* Switched to uncompressed elliptic curve point representation in ECDH (Elliptic Curve Diffie-Hellman) in NEW step.
+* Added error handling.
