@@ -484,15 +484,15 @@ error-info = ERROR-INFO-TYPE TLV-LENGTH *OCTET
 
 | Error Code | PROBE | NEW | CHALLENGE | Definition |
 |:-:|:-:|:-:|:-:|:-:|
-| 1 | ✔️ | ✔️ | ✔️ | Bad Interest Format: the Interest format is incorrect, e.g., no ApplicationParameters.  |
-| 2 | ✔️ | ✔️ | ✔️ | Bad Parameter Format: the ApplicationParameters field is not correctly formed. |
-| 3 | ❌ | ✔️ | ✔️ | Bad Signature or signature info: the Interest carries an invalid signature. |
-| 4 | ✔️ | ✔️ | ✔️ | Invalid parameters: the input from the requester is not expected. |
-| 5 | ❌ | ✔️ | ✔️ | Name not allowed: the requested certificate name cannot be assigned to the requester. |
-| 6 | ❌ | ✔️ | ❌ | Bad ValidityPeriod: requested certificate has an erroneous validity period, e.g., too long time. |
-| 7 | ❌ | ❌ | ✔️ | Run out of tries: the requester failed to complete the challenge within allowed number of attempts. |
-| 8 | ❌ | ❌ | ✔️ | Run out of time: the requester failed to complete the challenge within time limit. |
-| 9 | ✔️ | ❌ | ❌ | No Available Names: the CA finds there is no namespaces available based on the PROBE parameters provided. |
+| 1 | ✔️ | ✔️ | ✔️ | Bad Interest Format: the Interest format is incorrect, e.g., missing ApplicationParameters. |
+| 2 | ✔️ | ✔️ | ✔️ | Bad Parameters Format: the ApplicationParameters field is not correctly formed. |
+| 3 | ❌ | ✔️ | ✔️ | Bad Signature: the Interest carries an invalid signature or signature info. |
+| 4 | ✔️ | ✔️ | ✔️ | Invalid Parameters: the input from the requester is not expected. |
+| 5 | ❌ | ✔️ | ✔️ | Name Not Allowed: the requested certificate name cannot be assigned to the requester. |
+| 6 | ❌ | ✔️ | ❌ | Bad Validity Period: requested certificate has an erroneous validity period, e.g., too long. |
+| 7 | ❌ | ❌ | ✔️ | Too Many Retries: the requester failed to complete the challenge within the maximum allowed number of attempts. |
+| 8 | ❌ | ❌ | ✔️ | Time Limit Exceeded: the requester failed to complete the challenge within the time limit. |
+| 9 | ✔️ | ❌ | ❌ | No Available Names: the CA finds there are no namespaces available based on the PROBE parameters provided. |
 
 ## 4. New Certificate Application Protocol
 
