@@ -15,7 +15,7 @@ Alex Afanasyev, Lixia Zhang, Kerry McKay, and all participants of the NDN Platfo
 * _Issuer_ or _Certificate Authority_ (CA). An issuer or a CA is the party who owns a namespace and can issue certificates to requesters who want to get a sub-namespace from the issuer/CA. "Issuer" and "CA" are used interchangeably in this document.
 * _Requester_ or _Client_. A requester or a client is the party who wants to get a sub-namespace and its corresponding certificate from an issuer. "Requester" and "client" are used interchangeably in this document.
 * `<variable>` represents **one or more** name components in an NDN name. For example, `/<ca-prefix>/CA/INFO` refers to `/ndn/edu/ucla/CA/INFO` when CA's name is `/ndn/edu/ucla`.
-* `<timestamp>`, `<version>`, `<segment>`, and `<ParametersSha256Digest>` are **one** name component which contains a timestamp, a version ID, a segment ID, and a SHA-256 digest value, respectively. For more details on these name components, please see [NDN naming conventions](https://named-data.net/publications/techreports/ndn-tr-22-2-ndn-memo-naming-conventions/).
+* `<timestamp>`, `<version>`, `<segment>`, and `<ParametersSha256Digest>` are **one** name component which contains a timestamp, a version ID, a segment ID, and a SHA-256 digest value, respectively. For more details on these name components, refer to the [NDN naming conventions](https://named-data.net/publications/techreports/ndn-tr-22-3-ndn-memo-naming-conventions/).
 * `<Request-ID>` is **one** generic name component containing an 8-byte unique ID to identify the PROBE/application/renewal/revocation request.
 * Parent namespace and sub-namespace are used to refer to relations between the CA's name and a requested name. For example, we call `/example/alice` a sub-namespace with respect that `/example` is the parent namespace.
 * _Signed Interest_ or _Interest Signature_. All signed Interest packets that appear in this document must follow the format defined in the [Signed Interest specification](https://named-data.net/doc/NDN-packet-spec/0.3/signed-interest.html). In NDNCERT, each signed Interest should contain a SignatureNonce and a SignatureTime.
@@ -26,7 +26,7 @@ Alex Afanasyev, Lixia Zhang, Kerry McKay, and all participants of the NDN Platfo
 
 In Named Data Networking (NDN), to generate Data packets with legitimate names and verifiable signatures, an application (producer) needs to obtain a name and an associated certificate for that name.
 The certificate application can either be accomplished manually or through automated means.
-NDN certificate management protocol (NDNCERT) aims to enable automatic certificate management in NDN, including
+The NDN certificate management protocol (NDNCERT) aims to enable automatic certificate management in NDN, including:
 
 * certificate application,
 * certificate renewal,
