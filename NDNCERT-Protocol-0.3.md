@@ -59,7 +59,7 @@ It is also possible to design an identity verification challenge to be bidirecti
 In this case, the requester can provisionally accept the CA profile and verify the CA's identity in a later step.
 For example, the challenge can require proof of knowledge of a shared secret that is only known to the CA and the requester.
 
-The CA profile is versioned and segmented, and can be fetched using the [NDN RDR protocol](https://redmine.named-data.net/projects/ndn-tlv/wiki/RDR).
+The CA profile is versioned and segmented, and can be fetched using the [NDN Metadata Protocol](https://redmine.named-data.net/projects/ndn-tlv/wiki/Metadata).
 It can be considered static content and can thus be hosted by an NDN repository.
 
 #### 2.1.2 Packet Format
