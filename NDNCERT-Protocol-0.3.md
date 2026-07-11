@@ -29,6 +29,7 @@ The certificate application can either be accomplished manually or through autom
 The NDN certificate management protocol (NDNCERT) aims to enable automatic certificate management in NDN, including:
 
 * certificate application,
+* certificate issuance,
 * certificate renewal,
 * certificate revocation.
 
