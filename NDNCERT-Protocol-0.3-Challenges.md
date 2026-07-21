@@ -142,3 +142,32 @@ For the sake for explanation, we define the notations as follows:
 * `wrong-record` will cause a decrease of `remaining-tries`.
 * `OUT_OF_TRIES` and `OUT_OF_TIME` will result in challenge failure if the limits are exhausted.
 
+## 5. DNS-01 Challenge
+
+This challenge follows the guidance of [RFC 8555](https://datatracker.ietf.org/doc/html/rfc8555) [Sections 8.1](https://datatracker.ietf.org/doc/html/rfc8555#section-8.1) and [8.4](https://datatracker.ietf.org/doc/html/rfc8555#section-8.4).
+
+### 5.1 Overview
+
+* Challenge ID: `dns-01`
+* Description: The CA requires the requester to prove domain ownership by creating a DNS TXT record whose value is derived from a CA-issued token and the requester's public key.
+* Required round trips: 2
+* Require out-of-band operations: yes
+* Mutual Verification: no
+* Time limit: 3600 seconds
+* Allowed number of attempts: 5
+
+### 5.2 Challenge Specification
+
+| Message | Payload                                                                               | Description                                                                                                                                                                                                                                                                                                                                                                   |
+|---------|---------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| I1      | `selected-challenge`=`dns-01`, `parameter-key`=`domain`, `parameter-value`=`<domain>` | The requester selects the DNS-01 challenge and provides the domain name to validate.                                                                                                                                                                                                                                                                                |
+| D1      | `challenge-status`=`need-record`                                                      | After receiving I1, the CA generates `<token>` and replies D1 with `parameter-key`=`token` and `parameter-value`=`<token>` (UTF-8 String Value).                                                                                                                                                                                                                              |
+| I2      | `parameter-key`=`confirmation`, `parameter-value`=`ready` (UTF-8 String Value)        | After receiving D1, the requester computes `<record-value>`, creates the DNS TXT record at `_ndncert-challenge.<domain>`, and then sends I2 to confirm that the record is ready.                                                                                                                                                                                              |
+| D2      | `challenge-status`=`success` or `wrong-record`                                        | After receiving I2, the CA queries the TXT records at `_ndncert-challenge.<domain>` and computes `<record-value>`. If one of the returned TXT records matches `<record-value>`, the challenge succeeds; otherwise, reply `wrong-record` and allow the requester to repeat I2 until they run out of tries or time. |
+
+* `<token>` must be unique per request; it must contain at least 128 bits of entropy and must not contain any characters outside the base64url alphabet, including padding characters (`=`).
+* `<key-authorization>` = `<token> || "." || base64url(SHA-256(requester-public-key))`, where `requester-public-key` is extracted from the [NEW step's](https://github.com/named-data/ndncert/wiki/NDNCERT-Protocol-0.3#23-new-step) `cert-request`.
+* `<record-value>` = `base64url(SHA-256(<key-authorization>))`. `base64url` denotes the URL-safe base64 encoding of [RFC 4648](https://datatracker.ietf.org/doc/html/rfc4648) [Section 5](https://datatracker.ietf.org/doc/html/rfc4648#section-5), with all trailing `=` characters omitted.
+* The DNS TXT record should have a short TTL (e.g., 60 seconds).
+* After the challenge concludes, the requester should remove the DNS TXT record.
+* `wrong-record` will cause a decrease of `remaining-tries`.
